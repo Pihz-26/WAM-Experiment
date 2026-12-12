@@ -1,0 +1,148 @@
+diff --git a/dreamwam/model.py b/dreamwam/model.py
+index 989bef8..b158c22 100644
+--- a/dreamwam/model.py
++++ b/dreamwam/model.py
+@@ -900,7 +900,10 @@ class DreamWAMJoint(nn.Module):
+         num_steps: int = 10,
+         seed: int | None = None,
+         rand_device: str | torch.device = "cpu",
+-    ) -> torch.Tensor:
++        return_video_latents: bool = False,
++    ) -> torch.Tensor | tuple[torch.Tensor, torch.Tensor]:
++        if return_video_latents and self.config.setting != "joint":
++            raise ValueError("Video export requires the joint checkpoint.")
+         if first_frame_latents.ndim != 5 or first_frame_latents.shape[2] != 1:
+             raise ValueError(
+                 "first_frame_latents must be [B,C,1,H,W], "
+@@ -1047,7 +1050,7 @@ class DreamWAMJoint(nn.Module):
+                 prediction["action"], action_delta, action
+             )
+             video[:, :, :1] = first_frame_latents
+-        return action
++        return (action, video) if return_video_latents else action
+ 
+ 
+ class DreamWAMUncond(DreamWAMJoint):
+diff --git a/dreamwam/policy.py b/dreamwam/policy.py
+index af153bf..55f0256 100644
+--- a/dreamwam/policy.py
++++ b/dreamwam/policy.py
+@@ -1,4 +1,5 @@
+ from pathlib import Path
++from collections import OrderedDict
+ 
+ import numpy as np
+ import torch
+@@ -39,12 +40,17 @@ class DreamWAMPolicy:
+         config: ReleaseConfig,
+         *,
+         device: str | torch.device = "cuda",
++        text_device: str | torch.device | None = None,
++        cache_text_context: bool = False,
+     ):
+         self.config = config
+         self.device = torch.device(device)
+         if self.device.type == "cuda" and not torch.cuda.is_available():
+             raise RuntimeError("CUDA policy requested but no CUDA device is available.")
+         self.dtype = torch.bfloat16 if self.device.type == "cuda" else torch.float32
++        self.text_device = self.device if text_device is None else torch.device(text_device)
++        self.cache_text_context = cache_text_context
++        self._text_context_cache = OrderedDict()
+         self.model = build_model(
+             config,
+             device=self.device,
+@@ -60,7 +66,7 @@ class DreamWAMPolicy:
+         self.text_encoder = WanContextEncoder(
+             config.preprocessing["wan_text_checkpoint"],
+             config.preprocessing["wan_tokenizer"],
+-            device=self.device,
++            device=self.text_device,
+             dtype=self.dtype,
+             context_length=int(config.preprocessing.get("context_length", 128)),
+         )
+@@ -79,6 +85,19 @@ class DreamWAMPolicy:
+         if missing:
+             raise KeyError(f"Evaluation config is missing: {missing}")
+ 
++    @torch.no_grad()
++    def _encode_instruction(self, instruction: str):
++        prompt = PROMPT_TEMPLATE.format(task=instruction)
++        if not self.cache_text_context:
++            return self.text_encoder([prompt])
++        if prompt not in self._text_context_cache:
++            context, mask = self.text_encoder([prompt])
++            self._text_context_cache[prompt] = (context.detach().cpu(), mask.detach().cpu())
++            if len(self._text_context_cache) > 16:
++                self._text_context_cache.popitem(last=False)
++        self._text_context_cache.move_to_end(prompt)
++        return self._text_context_cache[prompt]
++
+     @torch.no_grad()
+     def _encode_first_frame(self, images: dict[str, np.ndarray]) -> torch.Tensor:
+         if set(images) != {"agentview", "wrist"}:
+@@ -115,7 +134,8 @@ class DreamWAMPolicy:
+         images: dict[str, np.ndarray],
+         state: np.ndarray,
+         instruction: str,
+-    ) -> np.ndarray:
++        return_video: bool = False,
++    ) -> np.ndarray | tuple[np.ndarray, np.ndarray]:
+         state = np.asarray(state, dtype=np.float32)
+         if state.shape != (self.config.model.proprio_dim,):
+             raise ValueError(
+@@ -124,8 +144,7 @@ class DreamWAMPolicy:
+             )
+         if not np.isfinite(state).all():
+             raise FloatingPointError("state contains non-finite values.")
+-        prompt = PROMPT_TEMPLATE.format(task=instruction)
+-        context, context_mask = self.text_encoder([prompt])
++        context, context_mask = self._encode_instruction(instruction)
+         proprio = self.normalizer.normalize_state(
+             torch.from_numpy(state).unsqueeze(0)
+         ).to(device=self.device, dtype=self.dtype)
+@@ -136,7 +155,7 @@ class DreamWAMPolicy:
+                 "evaluation.video_frames must satisfy (T - 1) % "
+                 f"{temporal_factor} == 0."
+             )
+-        action = self.model.sample_action(
++        sampled = self.model.sample_action(
+             first_frame_latents=self._encode_first_frame(images),
+             context=context,
+             context_mask=context_mask,
+@@ -146,13 +165,23 @@ class DreamWAMPolicy:
+             num_steps=int(self.evaluation["denoising_steps"]),
+             seed=int(self.evaluation["seed"]),
+             rand_device=str(self.evaluation["rand_device"]),
++            return_video_latents=return_video,
+         )
++        if return_video:
++            action, video_latents = sampled
++        else:
++            action = sampled
+         action = self.normalizer.denormalize_action(action.float().cpu())[0]
+         action[:, -1] = -(action[:, -1] * 2.0 - 1.0)
+         if bool(self.evaluation["binarize_gripper"]):
+             action[:, -1] = torch.sign(action[:, -1])
+         if not torch.isfinite(action).all():
+             raise FloatingPointError("DreamWAM produced non-finite actions.")
++        if return_video:
++            decoded = self.vae.single_decode(video_latents, device=str(self.device))
++            video = (decoded[0].float().clamp(-1, 1).add(1).mul(127.5).round()
++                     .to(torch.uint8).permute(1, 2, 3, 0).cpu().numpy())
++            return action.numpy(), video
+         return action.numpy()
+ 
+ 
+@@ -160,8 +189,11 @@ def build_policy(
+     config: ReleaseConfig,
+     *,
+     device: str | torch.device = "cuda",
++    text_device: str | torch.device | None = None,
++    cache_text_context: bool = False,
+ ) -> DreamWAMPolicy:
+     checkpoint = Path(config.paths.checkpoint)
+     if not checkpoint.is_file():
+         raise FileNotFoundError(f"Missing DreamWAM checkpoint: {checkpoint}")
+-    return DreamWAMPolicy(config, device=device)
++    return DreamWAMPolicy(config, device=device, text_device=text_device,
++                          cache_text_context=cache_text_context)

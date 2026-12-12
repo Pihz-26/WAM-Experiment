@@ -1,0 +1,2 @@
+# ARIS result to claim
+The measured response to slip is strong in the image exchange probe. No matched slip execution regains five centimetres in one chunk. Relate this short horizon to receding-horizon evidence separately. Retry evaluation uses a scripted controller with a known grasp point. A trivially informative aperture and distribution-sensitive templates limit any claim about benefits of learning. Include all models and an explicit negative result.

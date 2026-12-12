@@ -1,0 +1,26 @@
+\section{Full monitor results}
+\label{sec:full}
+\begin{table}[h]
+\centering
+\setlength{\tabcolsep}{3.1pt}\fontsize{8}{8.5}\selectfont
+\begin{tabular}{@{}lrrrrrrrrrrrrrrrrrr@{}}
+\toprule
+&\multicolumn{8}{c}{Cabinet}&\multicolumn{8}{c}{Rack at half speed}&\multicolumn{2}{c}{Cabinet}\\
+\cmidrule(lr){2-9}\cmidrule(lr){10-17}\cmidrule(l){18-19}
+&\multicolumn{4}{c}{BA (\%)}&\multicolumn{4}{c}{Tick 32}&\multicolumn{4}{c}{BA (\%)}&\multicolumn{4}{c}{Tick 32}&\multicolumn{2}{c}{Execution}\\
+Rule &8&16&24&32&AUC&H&S&D&8&16&24&32&AUC&H&S&D&OK&Ticks\\
+\midrule
+\rawinput monitors.tex 
+\bottomrule
+\end{tabular}
+\caption{\textbf{All monitor settings.} Each BA column reports balanced accuracy against the tick-32 failure label using only observations available at the stated tick. AUC is the area under the ROC curve. H, S and D count alarms out of 25 held, slipped and delayed cases. OK counts terminal successes out of 75. Ticks are mean simulation steps, including initialization. Ext denotes the external camera. CLS is the DINOv2 class token, grid the pooled patch features. Both, slip and delay identify the faults used to train logistic regression alongside the held examples.}
+\end{table}
+\noindent At tick 8 future slips and held lifts share an identical history. Delayed closure can still raise balanced accuracy above 50\%. Clock and progress have identical indices throughout the cabinet lift.
+
+\paragraph{Controller details.}
+The Cartesian translation controller scales position error in metres by 16 and clips each component. Limits are 0.45 on approach, 0.20 on descent, 0.25 on lift (0.125 for rack), 0.30 on transport, 0.18 on hover and 0.08 for final placement. It maintains the initial hand orientation. The transit waypoint is at 1.34\,m. A move ends after four consecutive ticks within 6\,mm (3\,mm for placement) or 180 ticks. The transport waypoint is 16.3\,cm above the center of the cabinet top region. 
+
+\paragraph{Implementation.}
+We ran MuJoCo 3.3.2, robosuite 1.4.1 and PyTorch 2.7.1 on a local machine with one RTX 3090. The public \href{https://github.com/hustvl/DreamWAM}{DreamWAM} source revision was \texttt{7c35d7d}, with local CPU text encoding, text caching and optional video export (disabled). The \href{https://github.com/Lifelong-Robot-Learning/LIBERO}{LIBERO} revision was \texttt{8f1084e}. The checkpoint is \texttt{dreamwam\_joint.pt} (SHA-256 prefix \texttt{6c087e5b9e201f19}). Run \texttt{./run.sh verify} for recorded outcomes and \texttt{./run.sh paper} for compilation. Each branch replays the controller from reset.
+\clearpage
+\input{paired_appendix}

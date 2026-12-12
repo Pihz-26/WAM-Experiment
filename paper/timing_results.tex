@@ -1,0 +1,13 @@
+We reran all 25 treated prefixes at five externally specified switch times. The controller starts opening the fingers and commanding zero Cartesian increments at the indicated delay after friction changes. By 24 ticks the mean horizontal displacement is smaller at zero delay than at 16 ticks. This average hides large differences between resets (Fig.~\ref{fig:offset}). The delay response is nonmonotonic, and opening can induce a drop even when friction alone would leave the bottle in hand.
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Delay (ticks) & 0 & 2 & 4 & 8 & 16\\
+\midrule
+Mean displacement, all 25 (cm) &8.27&8.59&8.47&10.55&10.89\\
+Low at tick 24, out of 25 &18&17&21&21&21\\
+Mean displacement, original 20 low cases (cm) &8.21&7.81&7.58&9.96&10.09\\
+\bottomrule
+\end{tabular}
+\end{center}
+The last row fixes membership using the unmodified treated branch. Across all 25 pairs the 10\,mm alarm fires before the evaluation time in 23 treated and one nominal run. This alarm differs from the 2\,mm deviation test calibrated on scripted grasps. Applying that deviation test at 24 ticks after the known fork across the 50 policy trajectories flags all 20 low bottles and 17 of the other 30. The scripted success of a finger-width threshold therefore transfers poorly to the policy's more varied grasps.

@@ -1,0 +1,19 @@
+\section{Individual rollouts and timing controls}
+\begin{table}[h]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.4pt}
+\begin{tabular}{@{}rrrrrrrrrrrrrrrr@{}}
+\toprule
+& &\multicolumn{3}{c}{Nominal}&\multicolumn{3}{c}{Treated}& &\multicolumn{3}{c}{Treated displacement}&\multicolumn{2}{c}{Handoff 10}&\multicolumn{2}{c}{Handoff 32}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){10-12}\cmidrule(lr){13-14}\cmidrule(l){15-16}
+ID&Fork&End&OK&Height&End&OK&Height&Alarm&Base&Fast&Next&H&S&H&S\\
+\midrule
+\rawinput ledger.tex
+\bottomrule
+\end{tabular}
+\caption{\textbf{All 25 matched cabinet IDs.} Columns through Next refer to policy rollouts from reset. Fork and End count actions after settling. OK is native success, Height is bottle rise 24 ticks after the fork, and Alarm is the first narrow-gap alarm relative to the fork (dash if absent through tick 24). Base, Fast and Next give horizontal displacement at that time under normal replanning in the treated branch, immediate override and boundary override. The final four columns report bottle rise at actions 10 and 32 for the separate scripted handoff in Fig.~\ref{fig:pair}. H and S are held and slipped. Distances are in centimetres. The line separates the first six exploratory pairs.}
+\end{table}
+\noindent\textbf{Timing controls.}
+\input{timing_results}
+\paragraph{Reproduction and provenance.}
+The local project contains the individual simulator runs, all four action arrays per handoff, frozen feature caches, paired decision logs, and code to rebuild the tables. The controller adapts a pre-existing local waypoint routine for LIBERO. We generated the paired intervention data specifically for this study. No previously reported training losses or closed-loop scores enter these estimates. The monitor script fits one model per observation time and view. All plotted trajectories use recorded coordinates, and the examples in Fig.~\ref{fig:policy} follow reset order.

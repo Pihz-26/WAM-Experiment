@@ -1,0 +1,5 @@
+# ARIS review and revision log
+
+The independent draft reviewer identified three substantive issues. The revision moves the transferred aperture false alarms into the main results, discloses exploratory selection of the 2 mm tolerance using earlier test-set observations, and measures bottle motion at alarm time. The 18 active post-pilot alarms have median lag 6.5 ticks and median horizontal motion 3.70 cm. Whether the maneuver is ineffective or the alarm too late remains unresolved.
+
+We specified the ten-action descent horizon, controller-unit scale, one-centimetre recovery definition, simulation-step cost and checkpoint identity. We grouped the sensor table by representation, increased appendix type size and clarified the displacement figure. The evidence reviewer identified a rounding error in the held-image / slipped-state vertical command and an ambiguity about nominal and overridden gripper commands. We corrected the table to 0.506 and documented pre-override logging. No measured trajectory was changed.

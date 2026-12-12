@@ -1,0 +1,48 @@
+{
+  "audit_skill": "paper-claim-audit",
+  "verdict": "PASS",
+  "reason_code": "all_numbers_match",
+  "summary": "Numerical claims reconciled after one rounding correction and command provenance clarification.",
+  "audited_input_hashes": {
+    "timing_results.tex": "sha256:0d471b0a9334d0476b00951f129dea0a8fce14dfb7c899c3658a219978681826",
+    "supplement.tex": "sha256:3fb51e4252f26612e709ba681b74e134597206970bcb16b74750110253997475",
+    "monitors.tex": "sha256:60d2aa17830293c5310babae1cd690c94bb7030a372602ceafb4507006dfe882",
+    "counts.tex": "sha256:21e749c9948b5144b0fc1f3e9542455c59313ad27ffaf2977b4d169f6e6ed987",
+    "ledger.tex": "sha256:aa131f67a451e804ab47a18ceace8b7ff330772199faf7354d8c71c4a869bc61",
+    "policy.tex": "sha256:791a2e497cc2b064e7ce3b6e7d6aba9bcc3e54500610ac26b78d7c5743d63ed1",
+    "main.tex": "sha256:2c1a6d254dc42b680e5206deb53114d47be4ab5a452919e60346122ab5e325cd",
+    "paired_appendix.tex": "sha256:21c2f534b5ac3a95ecc3c97b548e54206b6712df263d6ce05f3b44378b655bc2",
+    "../results/episodes.csv": "sha256:d09777b407577ebf643ade50cb57d1a4b0fab7002af07d132ad2f748d92ebcac",
+    "../results/chunks.csv": "sha256:44af2c168b1e17e8138cc046a862fb05be7b4e3bf8c08cddfbc4df4bb50eeb1b",
+    "../results/closed.csv": "sha256:7b4d142f623ed6eae4629b8d6fc58b8134d63d5361054301eaabbb6fe13d7951",
+    "../results/onpolicy.csv": "sha256:a82b485147cb9f2e077082fcde3860562b7f106327fd826e8f2f62538adff84a",
+    "../results/effects.csv": "sha256:7daa161f967544eb39883fc90b5ef3e2f4b8feb781539dba06a79c26de483214",
+    "../results/decisions.csv.gz": "sha256:4243d71ddfa699bfe2d7f77390b5163920d641aafd57465f08bb3f1e974c011a",
+    "../results/timing.csv": "sha256:61fd0f8447a0aa5aff2435771950ef2740c3d9944573ed187b5d17525e49de99",
+    "../results/monitors.csv": "sha256:9cfa3c74b86f06bf246ebc592b329ca8213512f82a5c6f3f10465f006cdf42ae"
+  },
+  "trace_path": ".aris/traces/paper-claim-audit/2026-12-12_run01/",
+  "thread_id": "/root/evidence",
+  "executor_model": "codex-gpt-6",
+  "executor_family": "openai",
+  "reviewer_model": "gpt-6-astra",
+  "reviewer_family": "openai",
+  "review_independence": "same-family",
+  "acceptance_status": "provisional",
+  "reviewer_reasoning": "ultra",
+  "generated_at": "2026-12-12T09:28:46.551849+00:00",
+  "details": {
+    "total_claims": 17,
+    "mismatches": [],
+    "result_files": [
+      "results/episodes.csv",
+      "results/chunks.csv",
+      "results/closed.csv",
+      "results/onpolicy.csv",
+      "results/effects.csv",
+      "results/decisions.csv.gz",
+      "results/timing.csv",
+      "results/monitors.csv"
+    ]
+  }
+}

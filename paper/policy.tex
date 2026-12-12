@@ -1,0 +1,12 @@
+\subsection{Replanning from the original resets}
+\label{sec:closed}
+A stronger test of recovery starts before the grasp. We let DreamWAM control the arm from the original cabinet resets, with 30 settling steps and replanning every ten policy actions. We fork the dynamics as soon as the bottle has risen 2\,cm. In the treated branch, friction is reduced for 24 ticks as before. We replay the already issued actions up to the next replanning boundary, then condition subsequent predictions on each branch's own observations. At a fork exactly on a boundary the next prediction uses the available observation. We verify identical recorded object and robot traces through the fork. Each run stops on the first native goal success or after 200 policy actions.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{policy.pdf}
+\caption{\textbf{Three distinct outcomes under replanning.} These are the first three paired resets. Teal is nominal, orange is the friction intervention, and shading marks its 24 ticks. Circles mark goal success and a cross marks timeout. In reset 3 the bottle returns to table height, rises again and reaches the goal. In reset 5 friction changes without an observed drop.}
+\label{fig:policy}
+\end{figure*}
+
+\input{counts}

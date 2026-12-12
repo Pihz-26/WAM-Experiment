@@ -1,0 +1,196 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\makeatletter\let\rawinput\@@input\makeatother
+\usepackage[pagenumbers]{cvpr}
+\usepackage{graphicx,amsmath,amssymb,booktabs}
+\definecolor{cvprblue}{rgb}{0.12,0.34,0.52}
+\usepackage[breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+\def\confName{CVPR}\def\confYear{2026}
+\title{After the Bottle Slips: Separating Action Sensitivity from\\ Physical Recovery in a World Action Model}
+\author{Anonymous Author}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+A robot changes its next action after losing a grasp. Has it begun a successful recovery? We test this distinction in a paired study of DreamWAM on a LIBERO bottle task. A scripted controller hands over 25 matched pairs of held and slipped states to the released joint model. Over ten actions, swapping both views between branches gives a mean absolute translation-command difference of 0.355 in controller units, versus 0.138 for swapping robot state. With physically consistent inputs, the hand descends by 4.3\,cm on average in those ten actions after slip, yet no bottle regains 5\,cm within the 32-action chunk. In separate receding-horizon trials, DreamWAM succeeds in 24 of 25 nominal runs and 8 of 25 perturbed runs. Of 20 bottles within 1\,cm of their initial height after perturbation, seven subsequently reach the goal. A scripted intervention study measures the value of a retry when the original grasp point is available. A wrist-image classifier triggers all 50 needed retries and one unnecessary retry. A simple aperture rule matches its placement success in fewer simulation steps. These results distinguish sensitivity to sensory evidence, physical progress, and the value of a recovery decision under a specified controller.
+\end{abstract}
+
+\section{Introduction}
+A gripper rises ten centimetres. In one camera image a bottle hangs between the fingers. In another, it stands on the table directly below them. The instruction, arm motion and point in the task are nearly identical. For a policy about to carry the bottle to a cabinet, the two situations demand different responses.
+
+Action chunks let a robot execute a sequence while its policy prepares another prediction~\cite{act,pi,rtc}. A disturbance can occur during this interval. At the next prediction, two distinct failures are possible. The policy may issue the same transport motion despite losing the bottle. Alternatively, it may react to the loss and still fail to put the bottle back between the fingers. A final failure flag conflates these cases. A large change in predicted actions does too.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{paired.pdf}
+\caption{\textbf{A changed action can leave the bottle on the table.} Left, both cameras at the scripted handoff for cabinet reset 1. Right, bottle rise above its original height for each executed DreamWAM chunk (thin lines) and the condition mean (thick). The vertical line marks the usual ten-action replanning interval. We deliberately execute the remaining suffix here. The dotted line is the 5\,cm lift criterion.}
+\label{fig:pair}
+\end{figure*}
+
+The issue matters for world action models (WAMs). DreamWAM trains with future appearance, motion, geometry and semantic signals~\cite{dream}. Training with these targets provides several ways to encode an object moving with the hand. Whether the policy uses the resulting information to recover a lost grasp is an empirical question. It cannot be read off the list of prediction targets.
+
+We study the question at three levels. First, for a fixed instruction and sampling seed, we exchange the RGB and proprioceptive inputs between paired histories. This measures how the command sequence changes. Second, we execute the physically consistent chunks and measure hand and object motion separately. We also run a paired experiment in which DreamWAM controls the robot from reset. Third, we isolate the decision to retry by executing both possible continuations of a scripted lift. 
+
+The resulting comparison has a practical implication. An image-based monitor can predict almost every failed scripted lift on these scenes, but an aperture measurement is already highly informative. We therefore include a scalar sensor baseline.
+
+\section{Related Work}
+\paragraph{Chunk execution and imitation.}
+Action Chunking with Transformers predicts sequences of robot actions from demonstrations~\cite{act}. Flow-based vision-language-action (VLA) policies such as $\pi_0$ also generate continuous action sequences~\cite{pi}. Real-Time Chunking conditions new predictions on a committed prefix to accommodate inference latency~\cite{rtc}. Our intervention changes the physical effect of a lift without changing the intended vertical command. We study what the next prediction accomplishes, keeping inference scheduling fixed. The motivation follows work on causal confusion in imitation learning~\cite{causal}. A successful demonstration can make hand height an excellent proxy for object height. Breaking that relationship provides a behavioral test, although it does not identify a learned causal graph.
+
+\paragraph{World models and execution monitoring.}
+DreamWAM augments RGB forecasting with other forms of future supervision~\cite{dream}. We use its joint checkpoint as released, with frozen weights. SAFE trains failure detectors on internal VLA features~\cite{safe}. CheckVLA compares execution with an action-conditioned prediction and intervenes on the remaining suffix~\cite{check}. Our simple progress-indexed reference shares the idea of checking expected change. It stores a mean feature trajectory for a single lift primitive and has no learned dynamics for arbitrary action sequences. We use it to ask whether alignment to the commanded motion matters when lift speed changes.
+
+\paragraph{Recovery.}
+FLARE introduces perturbations, retry demonstrations and resets to train policies for execution errors~\cite{flare}. Our question concerns evaluation. If the same observable prefix can lead to a successful retry or a failed continuation, it is possible to measure the value of the decision separately from the ability to synthesize a new grasp. We exploit deterministic simulator replay to observe both outcomes. The cost is a narrower setting with a known retry maneuver.
+
+\section{Paired Intervention Protocol}
+\subsection{Constructing the fork}
+We use the Panda robot in the LIBERO Goal suite~\cite{libero} at 20\,Hz. The primary instruction is \emph{put the wine bottle on top of the cabinet}. We use the supplied initial states, with reset 0 reserved for development. A Cartesian controller reads the initial simulator positions of the bottle and destination to define waypoints. It settles for 30 ticks, approaches above the bottle, descends to a point 16\,cm above its body origin and closes the fingers. During the next 32 ticks the vertical control component saturates at $+0.25$. The controller corrects lateral and rotational errors. The lift uses scripted feedback throughout.
+
+\paragraph{Held, slipped and delayed.}
+The held branch uses default contact parameters. On the slip branch, immediately after eight lift ticks, we set the sliding friction coefficient of every geometry to 0.01 for the remaining 24 ticks. This is a global change, so it can affect other contacts. It yields an initially carried bottle that falls back. A third branch holds the fingers open during closure and the first 16 lift ticks, creating a missed grasp. We restore normal friction before any continuation. The delay branch is used only in the monitor experiment.
+
+\paragraph{Measurements.}
+Let $b_t$ and $e_t$ denote bottle and end-effector height. We label a lift as failed at tick 32 if
+\begin{equation}
+ b_{32}-b_{\rm table}<\tfrac12(e_{32}-e_0),
+ \label{eq:fail}
+\end{equation}
+where $b_{\rm table}$ is the settled bottle height and tick zero is the start of the lift. The label uses simulator state only for evaluation and supervised training targets. Neither the detectors nor DreamWAM receive bottle coordinates. The script uses privileged waypoints throughout. All held branches passed this test and both interventions failed it. Hence these data test the separation of deliberately induced outcomes.
+
+\paragraph{Splits.}
+We fit on even cabinet IDs 2--24, calibrate on even IDs 26--48 and test on odd IDs 1--49. All branches of a reset share a split. This gives 12 fitting, 12 calibration and 25 test resets. We additionally evaluate the 25 odd wine-rack IDs at half the vertical command. A normal rack lift in the pilot failed during placement, so we restrict this second condition to lift detection. The rack condition jointly changes task initialization and speed. It is a transfer check, without a separate estimate of each factor.
+
+\subsection{Probing the released policy}
+For each held/slipped cabinet pair we render external and wrist images at $256^2$ and use the release preprocessing. We pass the eight-dimensional robot state (position, axis-angle orientation and two finger coordinates), the same instruction and seed 42 to DreamWAM-Joint. We use ten denoising steps and the release gripper binarization.
+
+Let $A_{uv}$ denote the 32 actions predicted with the two images from branch $u$ and the robot state from branch $v$, for $u,v\in\{H,S\}$. We compute $d_h$ as the mean absolute difference across the first $h$ actions and the three translation coordinates in controller units. For each reset we measure
+\begin{align}
+ D_I &= \tfrac12\textstyle\sum_v d_h(A_{Hv},A_{Sv}),\\
+ D_P &= \tfrac12\textstyle\sum_u d_h(A_{uH},A_{uS}).
+\end{align}
+The off-diagonal inputs are synthetic. They quantify sensitivity to a particular substitution, including any inconsistency it introduces. We execute only $A_{HH}$ and $A_{SS}$, reconstructing each history from reset and verifying exact equality of the rendered inputs and robot state before executing. For this stress test we commit all 32 actions. The first ten are also reported because the release normally replans at that point.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{cross.pdf}
+\caption{\textbf{Crossing observations at the handoff.} Each grey line follows one reset through the four input combinations. H denotes held and S slipped. Colored segments connect means at fixed RGB. Vertical commands are in controller units. The mixed inputs are diagnostic queries only.}
+\label{fig:cross}
+\end{figure*}
+
+\section{Response and Recovery}
+\subsection{Input sensitivity}
+Across 25 resets the mean first-ten sensitivity is 0.355 for images and 0.138 for robot state. The paired difference is 0.217 (95\% bootstrap interval 0.126 to 0.317). Over 32 actions it is 0.285 [0.206, 0.366]. We resample reset IDs with replacement 10,000 times and report percentile intervals conditional on the checkpoint, seed and task. Both effects compare the observed size of each input change. The camera swap changes many pixels while the arm moves very little, so these are not intrinsic modality weights.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+RGB / state & $\bar a_z^{10}$ & Open$_{10}$ & $\bar a_z^{32}$ & Open$_{32}$\\
+\midrule
+Held / held & $+0.089$ & 12 & $-0.011$ & 21\\
+Held / slipped & $+0.506$ & 3 & $+0.109$ & 17\\
+Slipped / held & $-0.305$ & 23 & $-0.424$ & 25\\
+Slipped / slipped & $-0.287$ & 23 & $-0.426$ & 25\\
+\bottomrule
+\end{tabular}
+\caption{Mean vertical command and number of chunks containing at least one open command, out of 25 per combination. Opening is a command, independent of finger motion or actual release.}
+\label{tab:swap}
+\end{table}
+
+The direction of the change is informative. With slipped images the mean vertical command is negative for both sources of proprioception (Fig.~\ref{fig:cross}). With held images and slipped robot state it becomes more positive than in the held pair (Table~\ref{tab:swap}). Swapping the state has a different effect depending on the image. A single ablation on held images would miss this asymmetry.
+
+\subsection{What the object actually does}
+With physically matched observations, slip shifts the mean first-ten vertical command by $-0.376$ [$-0.541,-0.222$]. The hand descends 4.29\,cm on average in ten ticks and 14.41\,cm in 32. However, across the 25 slipped trajectories, even the largest bottle rise during the chunk is only 8.05\,mm. No trajectory crosses the 5\,cm threshold (Fig.~\ref{fig:pair}). The evidence supports a response to a changed observation. A descent might be the start of a longer recovery.
+
+The held condition exposes the difficulty of the handoff. After ten actions 23 of 25 bottles remain above 5\,cm, falling to 9 of 25 after 32 actions. This decrease occurs within a single committed sequence. It cannot establish how the model would have behaved with refreshed observations. The scripted controller also brings the hand to a pose that the model might rarely visit on its own.
+\input{policy.tex}
+
+\section{When Does a Retry Help?}
+The preceding probes combine sensing, decision and motor execution. To isolate the decision, we return to the scripted lift and hold the continuation skills fixed. We ask what happens when a monitor can invoke a reliable, task-specific retry. Its results below belong to the scripted system.
+
+\subsection{Candidate monitors}
+\paragraph{Predicting expected change from successful lifts.}
+For each camera, let $f_t$ be a flattened feature vector at ticks $0,8,16,24,32$. For the 12 held fitting trajectories we store the mean change $\mu_j$ at sample $j$,
+\begin{equation}
+ \mu_j=\frac{1}{12}\sum_i(f^i_{8j}-f^i_0).
+\end{equation}
+The accumulated vertical command gives a progress index $q_t=\sum_{s=1}^{t} a^z_s/2$. Eight cabinet commands advance the reference by one sample. The same number of rack commands advances it by half a sample. We interpolate linearly between neighboring means. The score for an observation with $d$ features is
+\begin{equation}
+ r_t=\|f_t-f_0-\mu(q_t)\|_2^2/d.
+\end{equation}
+The clock baseline substitutes $t/8$ for $q_t$. A static baseline compares $f_t$ with the mean held feature at the same tick. A motion baseline uses $\|f_t-f_0\|^2_2/d$ directly, with larger change treated as anomalous. This polarity can be wrong when the object barely moves.
+
+We use $96^2$ simulator RGB views, vertically flipped from the raw renderer. We compare $32^2$ average-pooled RGB, the global class token of frozen DINOv2-S/14~\cite{dino}, and a $4\times4$ grid obtained by averaging contiguous blocks of its patch tokens. We bicubically resize inputs to $224^2$ for DINOv2 and apply ImageNet normalization. These monitor images are distinct from the higher-resolution policy inputs.
+
+\paragraph{Calibration and controls.}
+For each score and tick we trigger when the score exceeds the maximum of 12 held calibration scores. We also test absolute deviations from the held fitting mean for hand rise and finger aperture (difference of the two finger coordinates). After inspecting the initial monitor results on both odd-ID test sets, we added a 2\,mm aperture tolerance and single-fault probes. We report these as exploratory checks. We applied the same thresholds on both tasks. The maximum rule is sensitive to small calibration sets and offers no guarantee under this shift.
+
+\paragraph{Failure supervision.}
+We fit a separate $\ell_2$-regularized logistic regression on class tokens for each view and tick ($C=1$, threshold 0.5). Each classifier has 12 held and 24 failed fitting examples. We also train with just one fault type at a time. Models predict the eventual tick-32 label even when tested at earlier ticks. The eight-tick observation precedes the friction change, so an early alarm at that point cannot distinguish the held and future slip branches of a matched pair.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{time.pdf}
+\caption{\textbf{Predicting the failed lift from progressively later observations.} Each point evaluates 25 resets with three branches each. Progress and clock use external DINOv2 patch features. Their indices coincide on cabinet. The aperture curve uses a fixed 2\,mm tolerance. The wrist and external probes receive failure supervision. Curves show separate decision times, without accumulating earlier alarms.}
+\label{fig:time}
+\end{figure*}
+
+\subsection{Matched continuation outcomes}
+For each cabinet prefix we execute both continuations from reset. In one, the arm proceeds to the destination. In the other, it opens, descends to the original waypoint, closes and repeats the lift once. Both finish by placing, releasing, retreating and settling. We score the native cabinet goal predicate at the end. It does not test whether the bottle is upright.
+
+For every pair we verify identical monitor frames, commanded actions before actuator overrides, sampled proprioception and bottle height up to the decision. Let $Y_i(0)$ and $Y_i(1)$ be terminal indicators for continuation and retry. For a monitor choosing $m_i\in\{0,1\}$ the measured success rate is
+\begin{equation}
+ \widehat V(m)=\frac1N\sum_i \big[(1-m_i)Y_i(0)+m_iY_i(1)\big].
+\end{equation}
+The same selection yields the step cost. This selection excludes computation delay. We average the three conditions equally. This weighting deliberately stresses faults.
+
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& \multicolumn{3}{c}{Cabinet alarms out of 25} & \multicolumn{2}{c}{Cabinet execution} & \multicolumn{3}{c}{Rack detection}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-6}\cmidrule(l){7-9}
+Rule & Held & Slip & Delay & Success / 75 & Ticks & False alarms / 25 & Hits / 50 & BA\\
+\midrule
+Continue &0&0&0&25&649.6&0&0&.50\\
+Always retry &25&25&25&75&790.2&25&50&.50\\
+Hand rise &0&25&25&75&743.6&25&50&.50\\
+Aperture, calibrated &0&25&25&75&743.6&3&50&.94\\
+Aperture, 2\,mm &0&25&25&75&743.6&0&50&1.00\\
+Static wrist RGB &0&25&25&75&743.6&25&50&.50\\
+External patches, clock &1&11&10&46&690.9&25&50&.50\\
+External patches, progress &1&11&10&46&690.9&2&17&.63\\
+External classifier &1&25&25&75&745.4&5&45&.85\\
+Wrist classifier &1&25&25&75&745.4&0&49&.99\\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Separate measures of detection and intervention value at tick 32.} Ticks include the settling period. Balanced accuracy (BA) averages specificity on held bottles and sensitivity across both failures. Only cabinet has a scripted terminal evaluation. A false alarm can waste time even when the extra grasp succeeds.}
+\label{tab:monitor}
+\end{table*}
+
+\subsection{Results}
+\paragraph{The retry skill makes several detectors look equivalent.}
+Every held continuation succeeded and every failed-lift continuation failed on the test set. A retry succeeded in all 75 cases, including the 25 unnecessary retries. Consequently the script's success count equals 25 plus the number of true alarms. False alarms affect cost alone. Table~\ref{tab:monitor} shows why the final predicate alone is a weak measure of detector quality here. Relative to always retrying, the aperture test saves 46.7 ticks on average, about 2.33 seconds of simulation. It does so entirely by avoiding the redundant retries on held bottles.
+
+\paragraph{A strong ranking can give a poor trigger.}
+External patch residuals rank failures above held lifts with AUROC 0.960 on cabinet. Yet only 21 of 50 failures exceed the threshold, leading to 46 successful placements. At the slower rack lift, progress indexing reduces false alarms from 25 to two but also loses 33 true alarms. The wrist patch residual shows the opposite trade-off in balanced accuracy, falling from 0.79 with clock indexing to 0.59 with progress indexing. Correcting the commanded distance does not align every visual representation.
+
+\paragraph{Supervision and transfer.}
+The wrist classifier identifies 49 of 50 rack failures with no false alarm. Trained on slip alone it flags 24 of 25 delays, whereas the delay-only classifier flags 20 of 25 slips. These results suggest some shared visual evidence across faults. The aperture baseline shows why that evidence need not be semantic. The fingers themselves are visible to the wrist camera. On the scripted rack trajectories, the fixed tolerance correctly classifies all 75 examples. Figure~\ref{fig:time} shows the strong aperture signal already at tick 16. The fixed tolerance fails to transfer cleanly to grasps chosen by DreamWAM. At 24 ticks after the known fork it flags all 20 low bottles but also 17 of the 30 other policy states. The reference aperture learned from scripted grasps is too narrow for these varied executions.
+
+\section{Limitations}
+We test one checkpoint, sampling seed and bottle model under limited variations in motion and appearance. The friction intervention changes contacts across the scene and differs from a naturally occurring slip. A low bottle can also be displaced or tipped, making a return to the original grasp point inappropriate. The monitor experiments use known grasp coordinates for the recovery maneuver, and the rack transfer changes several factors together. 
+
+The synthetic input combinations probe the policy function outside its usual observation distribution. They provide no direct evidence about an internal belief, an attention mechanism or the contribution of auxiliary video objectives. A comparison of independently trained checkpoints would be needed to isolate the effect of those objectives. Different histories confound comparisons between the fixed-chunk and replanning experiments.
+
+\section{Conclusion}
+In matched bottle lifts, DreamWAM responds strongly to the slipped images. The arm descends, but the object stays low throughout the committed chunk. Evaluating the hand and bottle separately makes this distinction measurable. With repeated replanning from reset, seven of twenty low bottles subsequently reach the goal. Larger horizontal displacements accompany failed recoveries. The scripted retry experiment adds a complementary lesson. When recovery is easy and redundant retries are harmless, a high placement rate can hide poor decisions. Reporting object motion, actual recovery and intervention cost together exposes those differences.
+
+\paragraph{Research workflow.}
+We used the Codex skills of \href{https://github.com/wanshuiyin/Auto-claude-code-research-in-sleep}{ARIS} for experiment planning, manuscript preparation and evidence review. All quantitative results come from local simulation, inference or analysis of the recorded trajectories.
+
+{\small\bibliographystyle{ieeenat_fullname}\bibliography{main}}
+\onecolumn
+\appendix
+\input{supplement}
+\end{document}
