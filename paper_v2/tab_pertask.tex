@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering\small
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+LIBERO-Goal Task (5 init states each) & C0 & C1 & E1 & E2 & C* s0 & C* Push & C* s1 & C* s2 \\
+\midrule
+0: Open middle drawer & 40\% & 60\% & 60\% & 80\% & 60\% & 80\% & 80\% & 100\% \\
+1: Open top drawer \& put bowl & 20\% & 80\% & 80\% & 60\% & 60\% & 80\% & 40\% & 60\% \\
+2: Push plate to front & 60\% & 100\% & 80\% & 60\% & 100\% & 80\% & 40\% & 100\% \\
+3: Put bowl on plate & 20\% & 100\% & 80\% & 80\% & 100\% & 100\% & 60\% & 60\% \\
+4: Put bowl on stove & 80\% & 80\% & 100\% & 80\% & 100\% & 100\% & 80\% & 80\% \\
+5: Put bowl on cabinet & 80\% & 80\% & 100\% & 60\% & 100\% & 100\% & 60\% & 80\% \\
+6: Put cream cheese in bowl & 0\% & 80\% & 60\% & 40\% & 60\% & 80\% & 0\% & 20\% \\
+7: Put wine bottle on rack & 0\% & 20\% & 0\% & 40\% & 80\% & 60\% & 40\% & 60\% \\
+8: Put wine bottle on cabinet & 20\% & 100\% & 80\% & 80\% & 100\% & 100\% & 40\% & 100\% \\
+9: Turn on stove & 80\% & 100\% & 80\% & 100\% & 80\% & 80\% & 80\% & 100\% \\
+\midrule
+\textbf{Overall (50 episodes)} & \textbf{40.0\%} & \textbf{80.0\%} & \textbf{72.0\%} & \textbf{68.0\%} & \textbf{84.0\%} & \textbf{86.0\%} & \textbf{52.0\%} & \textbf{76.0\%} \\
+\bottomrule
+\end{tabular}
+\caption{\textbf{Per-task LIBERO-Goal closed-loop success rates (5 initial states per task).} All entries are computed directly from saved per-episode JSON evaluation logs.}
+\label{tab:pertask}
+\end{table*}

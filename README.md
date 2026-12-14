@@ -1,3 +1,22 @@
+# Anchored Flow Control and the Test-Time Planning Bottleneck in World-Action Manipulation
+
+**CVPR 2026 Submission Manuscript (Built via ARIS)**
+
+[English Paper PDF (CVPR 2026, 10 pp.)](output/pdf/Anchored_Flow_Control_WAM.pdf) · [LaTeX Source](paper_v2/main.tex) · [Quantitative Claim Audit (8/8 PASS)](research/WAM_CLAIM_AUDIT.md) · [ARIS Experiment Plan](refine-logs/EXPERIMENT_PLAN_V2.md) · [ARIS Paper Plan](research/PAPER_PLAN_V2.md) · [Core WAM Code](wam_code/) · [Verified JSON Results](wam_results/verified_summary.json)
+
+### Quick Verification & Rebuild (Paper v2)
+```bash
+python3 wam_analyze.py          # Aggregate all raw per-episode JSONs -> wam_results/verified_summary.json
+python3 wam_audit.py            # Run independent 8-check quantitative claim audit -> research/WAM_CLAIM_AUDIT.md
+# Rebuild vector figures, LaTeX tables, and CVPR 2026 PDF:
+python3 wam_arch_fig.py && python3 wam_figures.py && python3 wam_tables.py
+(cd paper_v2 && latexmk -pdf -interaction=nonstopmode main.tex)
+```
+
+---
+
+## Archive: Earlier Single-Task DreamWAM Probe (`After the Bottle Slips`)
+
 # After the Bottle Slips
 
 **Separating Action Sensitivity from Physical Recovery in a World Action Model**

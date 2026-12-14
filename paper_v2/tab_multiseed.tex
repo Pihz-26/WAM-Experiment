@@ -1,0 +1,14 @@
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Model (3 seeds) & Clean & Sched.\ Push & Sched.\ Slip & Clean/Push Avg \\
+\midrule
+E1 (no Dustbin) & 67.3 $\pm$ 6.4\% & \textbf{73.3 $\pm$ 4.2\%} & \textbf{70.0 $\pm$ 0.0\% ($n=2$)} & 70.3 $\pm$ 4.5\% \\
+$C^\star$ (E1+Dustbin) & \textbf{70.7 $\pm$ 16.7\%} & 70.7 $\pm$ 15.0\% & 62.7 $\pm$ 16.7\% ($n=3$) & \textbf{70.7 $\pm$ 15.6\%} \\
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Multi-seed exploratory check of $C^\star$ vs.\ E1 (mean $\pm$ sample SD, \texttt{ddof=1}, 50 episodes/seed).} Per-seed Clean/Push/Slip SRs: E1 = (72/78/---, 70/70/70, 60/72/70); $C^\star$ = (84/86/68, 52/56/44, 76/70/76). Bold marks the higher mean per column. While $C^\star$ attains the peak single seed (84/86\%), 3-seed Clean/Push averages are virtually tied (+0.3\,pp) with 3.5$\times$ wider sample SD (15.6\% vs.\ 4.5\%); E1 Slip has $n=2$ (seed 0 not run).}
+\label{tab:multiseed}
+\end{table}

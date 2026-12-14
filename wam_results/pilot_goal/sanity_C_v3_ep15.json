@@ -1,0 +1,312 @@
+{
+  "arm": "C",
+  "seed": 0,
+  "perturb": "clean",
+  "n_episodes": 50,
+  "success_rate": 0.54,
+  "p50_ms": 27.94,
+  "p95_ms": 28.37,
+  "wall_s": 240.7,
+  "episodes": [
+    {
+      "task_index": 0,
+      "init_i": 0,
+      "success": 1,
+      "steps": 123
+    },
+    {
+      "task_index": 0,
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 0,
+      "init_i": 2,
+      "success": 1,
+      "steps": 112
+    },
+    {
+      "task_index": 0,
+      "init_i": 3,
+      "success": 1,
+      "steps": 160
+    },
+    {
+      "task_index": 0,
+      "init_i": 4,
+      "success": 1,
+      "steps": 135
+    },
+    {
+      "task_index": 1,
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 1,
+      "init_i": 1,
+      "success": 1,
+      "steps": 200
+    },
+    {
+      "task_index": 1,
+      "init_i": 2,
+      "success": 1,
+      "steps": 223
+    },
+    {
+      "task_index": 1,
+      "init_i": 3,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 1,
+      "init_i": 4,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 2,
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 2,
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 2,
+      "init_i": 2,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 2,
+      "init_i": 3,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 2,
+      "init_i": 4,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "init_i": 0,
+      "success": 1,
+      "steps": 174
+    },
+    {
+      "task_index": 3,
+      "init_i": 1,
+      "success": 1,
+      "steps": 216
+    },
+    {
+      "task_index": 3,
+      "init_i": 2,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "init_i": 3,
+      "success": 1,
+      "steps": 112
+    },
+    {
+      "task_index": 3,
+      "init_i": 4,
+      "success": 1,
+      "steps": 181
+    },
+    {
+      "task_index": 4,
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 4,
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 4,
+      "init_i": 2,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 4,
+      "init_i": 3,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 4,
+      "init_i": 4,
+      "success": 1,
+      "steps": 170
+    },
+    {
+      "task_index": 5,
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 5,
+      "init_i": 1,
+      "success": 1,
+      "steps": 95
+    },
+    {
+      "task_index": 5,
+      "init_i": 2,
+      "success": 1,
+      "steps": 104
+    },
+    {
+      "task_index": 5,
+      "init_i": 3,
+      "success": 1,
+      "steps": 116
+    },
+    {
+      "task_index": 5,
+      "init_i": 4,
+      "success": 1,
+      "steps": 105
+    },
+    {
+      "task_index": 6,
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 6,
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 6,
+      "init_i": 2,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 6,
+      "init_i": 3,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 6,
+      "init_i": 4,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 7,
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 7,
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 7,
+      "init_i": 2,
+      "success": 1,
+      "steps": 147
+    },
+    {
+      "task_index": 7,
+      "init_i": 3,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 7,
+      "init_i": 4,
+      "success": 1,
+      "steps": 147
+    },
+    {
+      "task_index": 8,
+      "init_i": 0,
+      "success": 1,
+      "steps": 111
+    },
+    {
+      "task_index": 8,
+      "init_i": 1,
+      "success": 1,
+      "steps": 142
+    },
+    {
+      "task_index": 8,
+      "init_i": 2,
+      "success": 1,
+      "steps": 114
+    },
+    {
+      "task_index": 8,
+      "init_i": 3,
+      "success": 1,
+      "steps": 138
+    },
+    {
+      "task_index": 8,
+      "init_i": 4,
+      "success": 1,
+      "steps": 132
+    },
+    {
+      "task_index": 9,
+      "init_i": 0,
+      "success": 1,
+      "steps": 122
+    },
+    {
+      "task_index": 9,
+      "init_i": 1,
+      "success": 1,
+      "steps": 76
+    },
+    {
+      "task_index": 9,
+      "init_i": 2,
+      "success": 1,
+      "steps": 81
+    },
+    {
+      "task_index": 9,
+      "init_i": 3,
+      "success": 1,
+      "steps": 86
+    },
+    {
+      "task_index": 9,
+      "init_i": 4,
+      "success": 1,
+      "steps": 85
+    }
+  ]
+}

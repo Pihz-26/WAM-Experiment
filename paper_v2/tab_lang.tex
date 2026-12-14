@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Model & Params & Clean & Push & Para. & P50 (ms) \\
+\midrule
+C10 (Fixed Task ID) & 117.7M & 78.0\% & 76.0\% & --- & 39.8 \\
+R2-H10 (10-Layer QSA) & 117.7M & 78.0\% & 78.0\% & 26.7\% & 38.4 \\
+\textbf{$C^\star$+L39+SupCon ($n=2$)} & \textbf{98.8M} & 71.0 $\pm$ 1.4\% & 68.0 $\pm$ 0.0\% & \textbf{58.3 $\pm$ 2.4\%} & \textbf{32.3} \\
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Auxiliary VLM language conditioning check (LIBERO-Goal).} \texttt{R2-H10} drops to 26.7\% on 6 unseen paraphrases covering 3/10 tasks (30 episodes), whereas \texttt{C*+L39+SupCon} ($n=2$, sample SD) reaches 58.3\% while cutting P50 latency by 15.9\% (38.4$\to$32.3\,ms; 18.0\% on seed 0). Note that \texttt{L39+SupCon} jointly changes depth, parameters, SupCon loss, and paraphrase augmentation.}
+\label{tab:lang}
+\end{table}

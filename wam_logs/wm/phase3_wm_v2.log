@@ -1,0 +1,47 @@
+[Phase3] Loaded train=950 groups (3800 transitions), val=223 groups (892 transitions)
+[Phase3] LatentActionWorldModel params: 18.48M
+[Ep 01/40] tr_vis=0.1050 tr_ctr=1.3952 | VAL vis_mse: real=0.03175 shuf=0.03199 zero=0.03192 id=0.03064 | hot_mse: real=0.06065 shuf=0.06101 | eef_mse: real=0.1595 shuf=0.9202 | 4way_vis=38.8% 4way_both=92.0% | t=4s
+[Ep 05/40] tr_vis=0.0755 tr_ctr=1.3489 | VAL vis_mse: real=0.02764 shuf=0.03097 zero=0.02855 id=0.03064 | hot_mse: real=0.04961 shuf=0.05445 | eef_mse: real=0.0873 shuf=1.0070 | 4way_vis=61.0% 4way_both=92.8% | t=12s
+[Ep 10/40] tr_vis=0.0664 tr_ctr=1.2881 | VAL vis_mse: real=0.02468 shuf=0.03154 zero=0.02783 id=0.03064 | hot_mse: real=0.04335 shuf=0.05364 | eef_mse: real=0.0739 shuf=1.0166 | 4way_vis=73.4% 4way_both=94.5% | t=23s
+[Ep 15/40] tr_vis=0.0591 tr_ctr=1.2279 | VAL vis_mse: real=0.02371 shuf=0.03403 zero=0.02828 id=0.03064 | hot_mse: real=0.03950 shuf=0.05569 | eef_mse: real=0.0712 shuf=1.0436 | 4way_vis=75.9% 4way_both=94.3% | t=33s
+[Ep 20/40] tr_vis=0.0536 tr_ctr=1.1804 | VAL vis_mse: real=0.02306 shuf=0.03532 zero=0.02889 id=0.03064 | hot_mse: real=0.03788 shuf=0.05726 | eef_mse: real=0.0688 shuf=0.9867 | 4way_vis=81.7% 4way_both=94.8% | t=42s
+[Ep 25/40] tr_vis=0.0500 tr_ctr=1.1457 | VAL vis_mse: real=0.02322 shuf=0.03703 zero=0.02957 id=0.03064 | hot_mse: real=0.03768 shuf=0.05969 | eef_mse: real=0.0692 shuf=1.0196 | 4way_vis=81.7% 4way_both=93.8% | t=52s
+[Ep 30/40] tr_vis=0.0479 tr_ctr=1.1243 | VAL vis_mse: real=0.02369 shuf=0.03864 zero=0.03009 id=0.03064 | hot_mse: real=0.03791 shuf=0.06171 | eef_mse: real=0.0678 shuf=1.0235 | 4way_vis=80.6% 4way_both=93.9% | t=62s
+[Ep 35/40] tr_vis=0.0469 tr_ctr=1.1123 | VAL vis_mse: real=0.02368 shuf=0.03887 zero=0.03028 id=0.03064 | hot_mse: real=0.03779 shuf=0.06203 | eef_mse: real=0.0678 shuf=1.0153 | 4way_vis=80.7% 4way_both=93.9% | t=72s
+[Ep 40/40] tr_vis=0.0465 tr_ctr=1.1084 | VAL vis_mse: real=0.02372 shuf=0.03903 zero=0.03037 id=0.03064 | hot_mse: real=0.03784 shuf=0.06228 | eef_mse: real=0.0682 shuf=1.0213 | 4way_vis=80.9% 4way_both=93.6% | t=82s
+
+=== PHASE 3 FINAL CAUSAL PHYSICS AUDIT ===
+{
+  "real": {
+    "vis_mse": 0.02322249673306942,
+    "vis_hot_mse": 0.0376765751945121,
+    "vis_cos": 0.9233767560550145,
+    "eef_mse": 0.06915499908583504
+  },
+  "shuffled": {
+    "vis_mse": 0.03703239081161363,
+    "vis_hot_mse": 0.05968818866780826,
+    "vis_cos": 0.8789263963699341,
+    "eef_mse": 1.0196115204266138
+  },
+  "zero": {
+    "vis_mse": 0.02957373484969139,
+    "vis_hot_mse": 0.05973154945032937,
+    "vis_cos": 0.896247889314379,
+    "eef_mse": 0.6756746939250401
+  },
+  "identity": {
+    "vis_mse": 0.03064394662422793,
+    "vis_hot_mse": 0.0629901449595179,
+    "vis_cos": 0.888879690851484,
+    "eef_mse": 0.6446231092725482
+  },
+  "rank4_vis_acc": 0.8172645739910314,
+  "rank4_vis_eef_acc": 0.9383408071748879,
+  "rank4_total": 892,
+  "corr_pred_vs_true_vis_motion": 0.8751009392068088,
+  "audit_corr_pred_motion_vs_obj_disp": NaN,
+  "audit_corr_true_motion_vs_obj_disp": NaN,
+  "k8_latency_p50_ms": 4.345846537034959,
+  "k8_latency_p95_ms": 4.451922926818952
+}

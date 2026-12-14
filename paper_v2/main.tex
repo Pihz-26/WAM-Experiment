@@ -1,0 +1,293 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[pagenumbers]{cvpr}
+\usepackage{graphicx,amsmath,amssymb,booktabs,multirow,xcolor}
+\definecolor{cvprblue}{rgb}{0.12,0.34,0.52}
+\usepackage[breaklinks,colorlinks,allcolors=cvprblue]{hyperref}
+
+\def\confName{CVPR}
+\def\confYear{2026}
+
+\title{When Better Predictions Fail to Improve Control:\\ A Closed-Loop Audit of World-Action Manipulation}
+\author{Anonymous Author}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Why do improved offline validation metrics and predictive world models often fail to improve closed-loop robotic manipulation? Under a strict zero-simulator-ground-truth protocol on LIBERO-Goal (10 tasks), we audit this decoupling across representation compression, test-time planning, and language conditioning. First, live probing shows that free Perceiver visual compression suffers severe memory slot collapse ($\mathrm{PR}=1.36$), stalling clean success at 40.0\%. Disjoint $4\times 4$ spatially anchored dual-view slots with residual proprioceptive fusion mitigate collapse ($91.4\times$ higher slot-ablation sensitivity) and double clean success to 80.0\%, while an 8-architecture sweep reveals an offline-loss versus closed-loop inversion ($r=+0.82$: lowest-loss AdaLN-Zero scores worst at 68.0\%). An exploratory dustbin-correspondence variant ($C^\star$, 24.2\,ms P50) reaches the peak single seed (84.0\% clean / 86.0\% push) but matches its no-dustbin counterpart on 3-seed average (70.7\% vs.\ 70.3\%). Second, although $C^\star$'s $K=8$ proposal pool holds $+10$--$12$\,pp oracle headroom under strong perturbations and an 18.5M latent world model $F_\phi$ achieves 81.7\% vision-only 4-way counterfactual action ID in 4.35\,ms, 150 paired episodes (300 rollouts) per phase of 5\,Hz Best-of-$N$ planning still drop $-20$ to $-42$\,pp, implicating Goodhart value hacking in offline progress scorers and uncalibrated frequent replacement. Finally, an auxiliary Qwen4 language study confirms a parallel representation--control gap on unseen paraphrases (26.7\% vs.\ 58.3\% on 3/10 tasks).
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Visuomotor action-chunking policies based on diffusion and flow matching have rapidly advanced multi-task robotic manipulation~\cite{chi2023diffusion,zhao2023act,black2024pi0,black2025rtc}. In parallel, World Action Models (WAMs)~\cite{yuan2026dreamwam,fastwam2026,assran2025vjepa2} seek to pair reactive visuomotor control with predictive physical dynamics so that a robot can anticipate contact outcomes and recover from physical disturbances. Yet building a deployable real-time system from frozen vision backbones~\cite{simeoni2025dinov3}, compact flow action experts, latent world models, and vision-language models (VLMs)~\cite{qwen4_2026} exposes a central scientific question: \emph{why do improved offline metrics and predictive capabilities frequently fail to translate into improved closed-loop manipulation?}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_overview.pdf}
+\caption{\textbf{Two empirical manifestations of offline--online decoupling on LIBERO-Goal.} \textbf{(a)} Across eight architectural variants (seed 0, 100 paired clean + scheduled-push episodes each), higher offline flow-matching validation loss positively correlates with closed-loop average SR ($r=+0.82$): AdaLN-Zero (E2, 181.2M) achieves the lowest validation loss (0.2576) yet the worst closed-loop average (68.0\%), whereas $C^\star$ reaches the peak seed-0 average (85.0\%) at 24.2\,ms P50. \textbf{(b)} Under strong perturbations, $C^\star$'s $K=8$ proposal pool contains $+10$ to $+12$\,pp of oracle recoverable headroom (\texttt{Cov@8}), yet 5\,Hz test-time Best-of-$N$ planning with our 18.5M latent world model $F_\phi$ drops $-20$ to $-42$\,pp under both offline progress ($V_\psi$) and contrastive ($Q_\psi$) critics.}
+\label{fig:overview}
+\end{figure*}
+
+We answer this question through a strictly paired closed-loop audit on all 10 tasks of LIBERO-Goal~\cite{liu2023libero} under a \emph{zero-simulator-ground-truth} discipline (neither training, scoring, nor inference ever accesses object 3D poses or simulator success flags). Our investigation is organized around three nested findings:
+
+\begin{enumerate}
+    \item \textbf{Reactive foundation and offline--online decoupling (Sections~\ref{sec:exp_collapse}--\ref{sec:exp_arch}).} Compressing dual-camera DINOv3~\cite{simeoni2025dinov3} patch tokens through a free Perceiver bottleneck~\cite{jaegle2022perceiverio} causes severe \emph{memory slot collapse} ($\mathrm{PR}=1.36$), stalling clean success at 40.0\%. Partitioning memory into $4\times 4 + 4\times 4 = 32$ disjoint \emph{spatially anchored} local windows with residual end-effector fusion mitigates collapse ($91.4\times$ higher causal slot-ablation sensitivity) and doubles clean success to 80.0\%. Sweeping eight architectures exposes a strong offline-loss versus closed-loop inversion ($r=+0.82$). Adding learnable dustbin sink logits~\cite{sarlin2020superglue} over an 800\,ms window ($C^\star$, 24.2\,ms P50 inference, $\sim$41\,Hz capacity executed at 10\,Hz replanning) reaches the peak single seed (84.0\% clean / 86.0\% push), yet 3-seed replication reveals near-identical Clean/Push averages to the no-dustbin baseline (70.7\% vs.\ 70.3\%) with $3.5\times$ wider sample SD---demonstrating offline--online decoupling even across training seeds of the same architecture.
+    \item \textbf{Core contribution: why an accurate latent world model still fails at test-time Best-of-$N$ planning (Section~\ref{sec:exp_wm}).} Under strong mid-trajectory pushes and downward post-grasp impulses, $C^\star$'s $K=8$ candidate pool holds $+10$ to $+12$\,pp oracle coverage headroom (\texttt{Cov@8}). An 18.5M action-conditioned latent world model $F_\phi$ trained on 1,173 zero-GT same-state 4-way physical forks achieves 81.7\% vision-only (93.8\% joint) counterfactual action identification on 223 held-out fork groups in 4.35\,ms. Yet 5\,Hz closed-loop Best-of-$N$ MPC across 150 paired episodes (300 rollouts) per phase drops $-36$ to $-42$\,pp with a demonstration-progress scorer $V_\psi$ and $-20$ to $-32$\,pp with a contrastively hardened critic $Q_\psi$. A counterfactual probe reveals severe \emph{Goodhart value hacking}~\cite{gao2023overoptimization} in $V_\psi$ (random 6-DoF actions win 57.0\% even on true MuJoCo futures), while $Q_\psi$ replaces the nominal candidate at 86.1\%--87.1\%---close to the $1-1/8=87.5\%$ unconditional uniform-random reference.
+    \item \textbf{Auxiliary study: representation--control gap on VLM language conditioning (Section~\ref{sec:exp_lang}).} In a secondary check with frozen \texttt{Qwen4-35B-A3B}~\cite{qwen4_2026}, dense 10-layer conditioning (\texttt{R2-H10}) drops from 78.0\% clean to 26.7\% on 6 unseen paraphrases covering 3/10 tasks, accompanied by a cosine similarity inversion ($0.9839$ cross-task $> 0.9633$ paraphrase). A compact top-layer variant with paraphrase augmentation and SupCon regularization (\texttt{C*+L39+SupCon}) reaches 58.3\% across two seeds at 32.3\,ms P50.
+\end{enumerate}
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Visuomotor Flow Policies and Action Chunking.}
+Predicting multi-step action chunks mitigates compounding imitation errors and captures multi-modal behavior~\cite{zhao2023act,chi2023diffusion}. Flow Matching~\cite{lipman2023flow} paired with Diffusion Transformers (DiT)~\cite{peebles2023dit} powers generalist Vision-Language-Action (VLA) models such as $\pi_0$~\cite{black2024pi0}, alongside autoregressive or discrete-token VLAs~\cite{brohan2023rt2,kim2024openvla,ghosh2024octo}. Real-Time Chunking (RTC)~\cite{black2025rtc} conditions new chunks on a committed prefix to hide inference latency. We adopt prefix-conditioned flow matching and document an offline-loss versus closed-loop inversion across conditioning topologies and seeds.
+
+\paragraph{Visual Token Compression and Attention Sinks.}
+Self-supervised vision foundation models such as DINOv2~\cite{oquab2024dinov2} and DINOv3~\cite{simeoni2025dinov3} provide strong frozen dense patch features. Compressing dense patch grids via learned latent queries---as in Perceiver IO~\cite{jaegle2022perceiverio} or Slot Attention~\cite{locatello2020slot}---reduces latency, but we show that unconstrained cross-attention suffers severe slot collapse and camera imbalance under small-data imitation. Register tokens~\cite{darcet2024registers}, attention sinks~\cite{xiao2024streamingllm}, and differentiable dustbin columns~\cite{sarlin2020superglue} absorb unmatched attention mass; we adapt dustbin sink logits to temporal patch correspondence and audit their multi-seed variance.
+
+\paragraph{World Action Models and Test-Time Planning.}
+Latent world models enable model-based control without pixel decoding in reinforcement learning~\cite{hafner2023dreamerv3,hansen2024tdmpc2} and robotic planning~\cite{assran2025vjepa2}. Recent WAMs debate test-time imagination: DreamWAM~\cite{yuan2026dreamwam} co-trains multi-modal future prediction, whereas Fast-WAM~\cite{fastwam2026} skips test-time video generation for real-time speed. Execution monitors such as SAFE~\cite{gu2025safe}, CheckVLA~\cite{liu2026checkvla}, and FLARE~\cite{zhao2026flare} detect or recover from failures. Our closed-loop audit complements Fast-WAM by directly testing a 4.35\,ms action-causal latent world model under Best-of-$N$ MPC, revealing Goodhart reward overoptimization~\cite{gao2023overoptimization} and uncalibrated candidate replacement, echoing causal confusion in imitation learning~\cite{dehaan2019causal}.
+
+\paragraph{VLM Conditioning and Contrastive Alignment.}
+Modern hybrid LLMs such as \texttt{Qwen4-35B-A3B}~\cite{qwen4_2026} interleave linear recurrence (Gated DeltaNet~\cite{yang2025gateddeltanet}) with periodic softmax attention and Hyper-Connections~\cite{zhu2025hyperconnections}. We include an auxiliary study applying Supervised Contrastive Learning (SupCon)~\cite{khosla2020supcon} to top-layer VLM embeddings to examine paraphrase sensitivity.
+
+\section{Reactive Policy Architecture ($C^\star$)}
+\label{sec:method}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_arch.pdf}
+\caption{\textbf{System architecture of the fast visuomotor path ($C^\star$) and latent world-model audit.} \textbf{(A)} Dual-camera frames pass through frozen DINOv3-ViT-B/16 pooled to $8\times 8$ patches. Per-camera dustbin correspondence encoders compute 800\,ms shifts and residuals, feeding 32 spatially anchored memory slots ($4\times 4$ per view) with residual EEF fusion and an 8-layer Flow DiT expert (24.2\,ms P50 inference, replanned at 10\,Hz). \textbf{(B)} An 18.5M AdaLN-Zero latent world model $F_\phi$ rolls out $K=8$ candidate chunks in 4.35\,ms to audit offline ($V_\psi$) and contrastive ($Q_\psi$) test-time critics at 5\,Hz.}
+\label{fig:arch}
+\end{figure*}
+
+Figure~\ref{fig:arch} shows our reactive visuomotor policy and world-model audit harness. The simulator steps at 20\,Hz; the fast-path policy replans at 10\,Hz (executing 2 actions per chunk, while 24.2\,ms P50 inference provides $\sim$41\,Hz throughput capacity). At each replan, the policy observes third-person (\texttt{agentview}) and wrist RGB frames, a 16D canonical end-effector state $s_t$ (pose, gripper, and 1-tick velocity $\Delta s_t$), and a task embedding.
+
+\subsection{Dustbin-Augmented Patch Correspondence}
+\label{sec:dustbin}
+Both camera frames are encoded by frozen DINOv3-ViT-B/16~\cite{simeoni2025dinov3} into $16\times 16$ patch tokens ($d_v=768$) and average-pooled to $8\times 8$ ($N=64$ tokens per view). Separate correspondence encoders for \texttt{agentview} and \texttt{wrist} compare current features $F_t$ against reference features $F_{\text{prev}}$ from a 9-frame 10\,Hz ring buffer (indices $[5,6,7,8]$ for 300\,ms or $[0,4,7,8]$ for 800\,ms multi-scale) on normalized 2D grid coordinates $C \in [-1,1]^{N\times 2}$.
+
+Let $Q = \mathrm{norm}(F_t)$, $K = \mathrm{norm}(F_{\text{prev}})$, and $S = \tau^{-1} Q K^\top$ ($\tau^{-1}=12.0$). In our exploratory dustbin variant, each camera encoder appends one learnable \emph{dustbin sink logit} $\gamma_c \in \mathbb{R}$ (2 scalar parameters total across the two cameras, initialized at $6.0$) to absorb occluded patches~\cite{sarlin2020superglue}:
+\begin{equation}
+[\mathbf{A},\, \mathbf{p}_{\text{dust}}] = \mathrm{softmax}\!\left([S,\; \gamma_c \mathbf{1}_N]\right) \in \mathbb{R}^{N \times (N+1)},
+\label{eq:dustbin}
+\end{equation}
+with match probability $p_{\text{match},i} = \sum_{j=1}^N A_{ij} = 1 - p_{\text{dust},i}$. The aligned previous feature $\tilde{f}_{\text{prev},i} = \sum_j A_{ij} f_{\text{prev},j}$ yields appearance residual $r_i = f_{t,i} - \tilde{f}_{\text{prev},i}$ and occlusion-damped 2D shift:
+\begin{equation}
+\Delta u_i = \sum_{j=1}^N A_{ij} c_j + (1 - p_{\text{match},i}) c_i - c_i = \sum_{j=1}^N A_{ij}(c_j - c_i).
+\label{eq:shift}
+\end{equation}
+Each patch token is projected from $[f_{t,i},\, r_i,\, \Delta u_i,\, p_{\text{match},i}] \in \mathbb{R}^{2d_v+3}$ to $d_m=1024$ and summed with camera and 2D positional embeddings. Note that enabling the dustbin jointly replaces the no-dustbin confidence proxy ($\max_j S_{ij}/12$, clamped to $[0,1]$) with $p_{\text{match},i}$, so our dustbin ablation tests the coupled sink-plus-confidence mechanism.
+
+\subsection{Spatial-Anchored Memory Slots}
+\label{sec:anchored}
+A free Perceiver bottleneck~\cite{jaegle2022perceiverio} updates $M=32$ memory slots $H_{t-1} \in \mathbb{R}^{M\times d_m}$ via global cross-attention over all $2N+1=129$ visual and proprioceptive tokens, causing slot collapse (Section~\ref{sec:exp_collapse}). \emph{Spatial-Anchored Memory} partitions each $G\times G$ camera grid into $4\times 4=16$ disjoint local windows of size $(G/4)^2$ ($2\times 2$ patches for $G=8$), assigning slots $1\dots 16$ strictly to \texttt{agentview} windows and slots $17\dots 32$ strictly to \texttt{wrist} windows. Each slot $m$ attends exclusively within its local window $\mathcal{W}_m$, with proprioception $e_{\text{eef}}$ fused residually:
+\begin{equation}
+u_{t,m} = \mathrm{MHA}\!\left(\mathrm{LN}(h_{t-1,m}),\, \mathrm{LN}(\mathcal{W}_m),\, \mathrm{LN}(\mathcal{W}_m)\right) + 0.25\, e_{\text{eef}},
+\label{eq:anchored}
+\end{equation}
+followed by a gated residual update and FFN:
+\begin{align}
+\tilde{h}_t &= (1 - g_t) \odot h_{t-1} + g_t \odot u_t, \quad g_t = \sigma(W_g[h_{t-1}; u_t]), \nonumber \\
+h_t &= \tilde{h}_t + \mathrm{FFN}(\tilde{h}_t).
+\label{eq:mem_update}
+\end{align}
+
+\subsection{Prefix-Conditioned Flow Matching Expert}
+\label{sec:flow}
+An 8-layer DiT ($d=768$, 8 heads, horizon $H=16$, 7-DoF actions) predicts the conditional flow-matching velocity field $v_\theta(x_\tau, \tau \mid c)$~\cite{lipman2023flow,peebles2023dit} with binary prefix mask $m_{\text{pre}}$~\cite{black2025rtc}. We compare: (i) \textbf{\texttt{concat}} (default): concatenate task tokens, proprioception, and 32 memory slots through \texttt{cond\_norm = nn.LayerNorm(768)} into unified cross-attention; (ii) \textbf{\texttt{adaln}} (E2, 181.2M): AdaLN-Zero modulation from $\tau$ and proprioception; and (iii) \textbf{\texttt{alt\_ca}} (E3, 138.7M): alternating cross-attention between task and memory tokens. All models use $\mathrm{lr}=10^{-4}$, FP32 master weights, and 8 Euler sampling steps.
+
+\section{Causal Latent World Model \& Planning Audit}
+\label{sec:wm}
+
+To isolate why test-time latent planning fails despite real proposal headroom, we construct a four-phase zero-GT testbed.
+
+\paragraph{Zero-GT Same-State 4-Way Physical Forks.}
+Across all 10 LIBERO-Goal tasks (15 initial states each: 12 train, 3 held-out val), we snapshot MuJoCo states during $C^\star$ rollouts and execute four divergent 8-tick (0.4\,s) action branches from the \emph{exact same physical state}: $k_0$ (nominal $C^\star$ chunk), $k_1$ (XY perturbation), $k_2$ (vertical Z shift + gripper flip), and $k_3$ (continuous 6-DoF random exploration). This yields 1,173 same-state fork groups (4,692 transitions: 950 train groups / 223 held-out val groups = 892 val transitions; multiple forks may originate from the same rollout) with zero object-pose or success labels.
+
+\paragraph{Action-Causal Latent Dynamics $F_\phi$.}
+We train a task-agnostic 4-layer AdaLN-Zero Transformer ($d=512$, 18.48M parameters, 82\,s on one GPU) to predict 8-tick dual-view DINOv3 $8\times 8$ residuals $(\Delta\hat{F}_a, \Delta\hat{F}_w)$ and 16D EEF residual $\Delta\hat{s}$ from $(F_{a,t}, F_{w,t}, s_t, A_{t:t+8})$, regularized by a 4-way counterfactual contrastive loss across each same-state fork group. Batched rollouts over $K=8$ candidates run in \textbf{4.35\,ms P50} (4.45\,ms P95).
+
+\paragraph{Test-Time Best-of-$N$ Critics (5\,Hz Replanning).}
+At every 4-tick (0.2\,s, 5\,Hz) replanning step in Phase 4, we evaluate $K=8$ candidate chunks through $F_\phi$ under two zero-GT critics:
+\begin{itemize}
+    \item \textbf{Phase 4a ($V_\psi$, Offline Progress Scorer, 1.59M):} Trained on 346 expert demonstrations (43 val) to regress normalized episode progress from dual-view DINOv3 features (98.8\% validation pairwise ranking accuracy), scoring 4 Flow draws + 4 geometric recovery offsets.
+    \item \textbf{Phase 4b ($Q_\psi$, Contrastive Transition Critic):} Trained to separate nominal $k_0$ futures from off-policy $k_{1,2,3}$ forks and stalled frames (raising held-out $k_0$-vs-off-policy accuracy from 12.1\% to 79.8\%), scoring a batched $B=8$ Flow pool at 30.5\,ms P50 total latency.
+\end{itemize}
+
+\section{Experiments}
+\label{sec:exp}
+
+\subsection{Protocol and Two Distinct Perturbation Suites}
+All primary experiments evaluate all 10 LIBERO-Goal tasks~\cite{liu2023libero} (5 initial states per task = 50 episodes per condition, strictly paired per-episode PyTorch RNG and MuJoCo initializations; $180^\circ$ image rotation + ImageNet normalization; gripper threshold $\ge 0.5 \to -1.0$; 346 training trajectories). Because our Stage-1 architecture sweeps and World-Model planning suite evolved sequentially, they use two distinct perturbation protocols that we report separately:
+\begin{itemize}
+    \item \textbf{Stage-1 Scheduled Perturbations (\texttt{eval\_stage1\_pilot.py}):} Applies a 3-tick horizontal impulse to the first matched free object body at a random tick without checking grasp state: \texttt{sched.\ push} ($\text{acc}=4.0$ at tick $35\text{--}64$) and \texttt{sched.\ slip} ($\text{acc}=6.0$, zero vertical force, at tick $90\text{--}139$). In our 250 scheduled-slip rollouts across Tables~\ref{tab:multiseed}, 41 episodes (16.4\%) terminated before tick 90 and thus received no impulse; these results measure robustness to scheduled mid-episode impulses rather than verified post-grasp slip recovery.
+    \item \textbf{World-Model Strong Perturbations (\texttt{phase1} / \texttt{phase4}):} Applies stronger 5-tick impulses at random ticks without checking grasp state---\texttt{strong\_push} ($\text{acc}=12$, tick $35\text{--}54$) and \texttt{post\_grasp\_slip} ($\text{acc}=14$, $-6z$ downward impulse, tick $75\text{--}104$). In \texttt{Cov@K}, episodes that succeed before the scheduled fork tick record full coverage and skip forking, and candidate evaluation early-exits upon the first successful candidate (computing exact binary coverage).
+\end{itemize}
+
+\subsection{Diagnosing Memory Slot Collapse ($2\times 2$ Ablation)}
+\label{sec:exp_collapse}
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Model & Grid & Memory & Rel. RMS & PR & Slot $\Delta$ & Clean SR \\
+\midrule
+C0 & $8\times 8$ & Free Perc. & 0.140 & 1.36 & 0.0038 & 40.0\% \\
+\textbf{C1} & $8\times 8$ & \textbf{Anchored} & \textbf{0.861} & \textbf{1.67} & \textbf{0.3502} & \textbf{80.0\%} \\
+C2 & $16\times 16$ & Free Perc. & 0.106 & 1.34 & 0.0032 & 50.0\% \\
+C3 & $16\times 16$ & Anchored & 0.884 & 2.10 & 0.2735 & 64.0\% \\
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Live representation probe and $2\times 2$ closed-loop ablation (50 episodes).} Free Perceiver compression collapses memory slots to low centered relative RMS and near-rank-1 effective rank (PR). Spatial anchoring increases unrounded slot-mean ablation sensitivity by $91.4\times$ ($0.35019/0.00383$) and doubles clean SR at $8\times 8$.}
+\label{tab:2x2}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_collapse_probe.pdf}
+\caption{\textbf{Mitigating Perceiver memory slot collapse.} Across both $8\times 8$ and $16\times 16$ grids (F=Free Perceiver, A=Spatial-Anchored), disjoint $4\times 4$ anchored windows + residual EEF fusion (\texttt{C1, C3}) increase centered slot diversity by $6.2\times$--$8.4\times$, causal slot-mean action sensitivity by up to $91.4\times$, and third-person (\texttt{agentview}) swap sensitivity by $2.5\times$--$10.2\times$.}
+\label{fig:collapse}
+\end{figure*}
+
+Table~\ref{tab:2x2} and Figure~\ref{fig:collapse} diagnose why naive Perceiver visual memory fails. In \texttt{C0} ($8\times 8$ free Perceiver), the 32 slots collapse onto nearly identical vectors (centered relative RMS $0.140$, median participation ratio $\mathrm{PR}=1.36$), so replacing all 32 slots with their spatial mean changes predicted actions by only $0.00383$ RMS (vs.\ $0.81244$ baseline RMS). Swapping the entire third-person \texttt{agentview} image shifts actions by only $0.02089$ vs.\ $0.16468$ for the wrist view (and $0.00546$ vs.\ $0.35648$ at $16\times 16$ in \texttt{C2}).
+
+Disjoint $4\times 4 + 4\times 4$ spatially anchored slots with residual EEF fusion (\texttt{C1}) substantially mitigate this collapse: centered slot diversity jumps $6.15\times$ to $0.861$ ($\mathrm{PR}: 1.36\to 1.67$), causal \texttt{slot\_mean} sensitivity surges \textbf{$91.4\times$} ($0.00383 \to 0.35019$), third-person sensitivity rises $2.49\times$ ($0.02089 \to 0.05211$), and clean SR \textbf{doubles from 40.0\% to 80.0\%} at identical 28.4\,ms latency. At 346 trajectories, $16\times 16$ tokens (\texttt{C3}, 64.0\%) overfit relative to $8\times 8$ (\texttt{C1}, 80.0\%); we retain $8\times 8$ throughout.
+
+\subsection{Architecture Sweep, Offline Inversion, and Multi-Seed Dustbin Check}
+\label{sec:exp_arch}
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+ID & Variant & Params & Val FM$\downarrow$ & Clean & Push & Avg \\
+\midrule
+A1 & Curr.\ only (300ms) & 138.7M & 0.2655 & 72.0 & 72.0 & 72.0 \\
+B1 & Direct diff (300ms) & 138.7M & 0.2664 & 74.0 & 80.0 & 77.0 \\
+C1 & Corr.\ (300ms) & 138.7M & 0.2707 & 80.0 & 76.0 & 78.0 \\
+E1 & Corr.\ (800ms) & 138.7M & 0.2705 & 72.0 & 78.0 & 75.0 \\
+E2 & E1 + AdaLN-Zero & 181.2M & \textbf{0.2576} & 68.0 & 68.0 & 68.0 \\
+E3 & E1 + Alt-CA & 138.7M & 0.2598 & 70.0 & 74.0 & 72.0 \\
+C1+D & C1 + Dustbin & 138.7M & 0.2670 & 72.0 & 78.0 & 75.0 \\
+\textbf{$C^\star$} & \textbf{E1 + Dustbin} & 138.7M & 0.2714 & \textbf{84.0} & \textbf{86.0} & \textbf{85.0} \\
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Seed-0 architecture sweep (50 Clean + 50 Scheduled Push episodes each).} Lower offline flow-matching loss (\texttt{Val FM}) negatively predicts closed-loop control ($r=+0.82$): AdaLN-Zero (\texttt{E2}) has the lowest loss yet the worst closed-loop average (68.0\%).}
+\label{tab:arch}
+\end{table}
+
+Table~\ref{tab:arch} and Figure~\ref{fig:overview}(a) report our 8-variant seed-0 sweep on $8\times 8$ spatially anchored memory. Temporal motion cues (\texttt{B1}, \texttt{C1}) outperform single-frame conditioning (\texttt{A1}). Strikingly, higher-capacity conditioning via AdaLN-Zero (\texttt{E2}, 181.2M, 31.6\,ms) or alternating cross-attention (\texttt{E3}) achieves the lowest offline flow-matching validation loss (0.2576 and 0.2598), yet degrades closed-loop average SR to 68.0\% and 72.0\% (Pearson $r=+0.82$ between \texttt{val\_fm} and closed-loop average SR across all 8 models).
+
+\input{tab_multiseed}
+
+\paragraph{Multi-seed audit of Dustbin and seed-level decoupling.}
+Although $C^\star$ (`E1` + Dustbin on 800\,ms) achieves the highest single-seed performance on seed 0 (84.0\% Clean / 86.0\% Push at 24.2\,ms P50), 3-seed replication (Table~\ref{tab:multiseed}) shows that Dustbin is \emph{not} a statistically reliable mean improvement: 3-seed Clean/Push averages are virtually tied (70.7\% vs.\ 70.3\%, $+0.3$\,pp) while sample SD expands $3.5\times$ (15.6\% vs.\ 4.5\% on Clean/Push avg). Crucially, $C^\star$ seed 1 attains a \emph{lower} offline loss (\texttt{val\_fm}=0.2709 vs.\ 0.2714 for seed 0) yet drops 32\,pp in closed-loop Clean SR (52.0\% vs.\ 84.0\%). Thus, offline flow-matching loss fails to predict closed-loop control both across architectures and across seeds. We therefore treat Dustbin as an exploratory high-variance ablation and use the strong seed-0 $C^\star$ checkpoint as our fixed base policy for the world-model planning audit below.
+
+\subsection{Causal World Model \& Test-Time Planning Post-Mortem}
+\label{sec:exp_wm}
+
+\begin{table}[t]
+\centering\small
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Action Input & Vis MSE$\downarrow$ & Hot-20\%$\downarrow$ & Vis Cos$\uparrow$ & EEF MSE$\downarrow$ \\
+\midrule
+\textbf{Real action $A$} & \textbf{0.02322} & \textbf{0.03768} & \textbf{0.9234} & \textbf{0.0692} \\
+Shuffled $A_{\text{other}}$ & 0.03703 & 0.05969 & 0.8789 & 1.0196 \\
+Zero action ($A=0$) & 0.02957 & 0.05973 & 0.8962 & 0.6757 \\
+Identity ($\hat{F}=F_t$) & 0.03064 & 0.06299 & 0.8889 & 0.6446 \\
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Causal physics audit of $F_\phi$ (18.5M) on 223 held-out same-state 4-way fork groups (892 transitions).} $F_\phi$ cuts Top-20\% motion-hotspot MSE by 36.9\% over shuffled actions, achieves \textbf{81.7\% vision-only} and \textbf{93.8\% vision+EEF} 4-way counterfactual action ID (chance = 25\%), motion correlation $r=0.875$, and runs $K=8$ rollouts in \textbf{4.35\,ms P50}.}
+\label{tab:wm_audit}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_wm_postmortem.pdf}
+\caption{\textbf{World-model audit and test-time Best-of-$N$ failure.} \textbf{(a)} On 223 held-out fork groups (892 transitions), $F_\phi$ cleanly separates real actions from shuffled, zero, and identity baselines. \textbf{(b)} Counterfactual probe of $V_\psi$: mean predicted scores track true MuJoCo futures within $0.0029\text{--}0.0084$, yet $V_\psi$ scores random 6-DoF actions $k_3$ highest (winning 57.0\% even on ground-truth futures). \textbf{(c)} Across 150 paired episodes (300 rollouts) per phase, regressions heavily outnumber rescues under both $V_\psi$ (4 vs.\ 63) and $Q_\psi$ (10 vs.\ 49).}
+\label{fig:wm_postmortem}
+\end{figure*}
+
+\begin{table*}[t]
+\centering\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+& \multicolumn{2}{c}{Proposal Ceiling} & \multicolumn{3}{c}{Phase 4a: $F_\phi + V_\psi$ + Geo} & \multicolumn{4}{c}{Phase 4b: $F_\phi + Q_\psi$ + Batched $B=8$ Flow} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-6}\cmidrule(l){7-10}
+Condition (50 pairs) & Cov@1 & Cov@8 & Base$\to$WM & Resc/Regr & Geo Ov. & Base$\to$WM & Resc/Regr & Ov. Rate & P50 (ms) \\
+\midrule
+\texttt{clean} & --- & --- & 80.0$\to$38.0\% & 1 / 22 & 32.7\% & 76.0$\to$56.0\% & 5 / 15 & 86.1\% & 30.6 \\
+\texttt{strong\_push} & 80.0\% & \textbf{92.0\%} & 74.0$\to$34.0\% & 1 / 21 & 36.7\% & 78.0$\to$46.0\% & 2 / 18 & 87.1\% & 30.5 \\
+\texttt{post\_grasp\_slip} & 74.0\% & \textbf{84.0\%} & 70.0$\to$34.0\% & 2 / 20 & 36.5\% & 72.0$\to$46.0\% & 3 / 16 & 87.1\% & 30.1 \\
+\bottomrule
+\end{tabular}}
+\caption{\textbf{Closed-loop 5\,Hz test-time planning post-mortem across 150 paired episodes (300 rollouts) per phase.} Although $C^\star$'s $K=8$ pool holds $+10$ to $+12$\,pp oracle headroom (\texttt{Cov@8}) and batched $B=8$ Flow + $F_\phi$ runs in 30.5\,ms P50 ($+6.2$\,ms over its matched 24.3\,ms baseline), both $V_\psi$ and $Q_\psi$ sharply degrade closed-loop SR.}
+\label{tab:wm_mpc}
+\end{table*}
+
+\paragraph{Proposal headroom and causal dynamics audit.}
+Evaluating $K=8$ candidates (4 Flow draws + 4 geometric recovery offsets) from post-perturbation snapshots across 100 episodes (\texttt{strong\_push} and \texttt{post\_grasp\_slip}, with early exit upon pre-fork or first-candidate success) raises oracle binary coverage from 80.0\% to \textbf{92.0\%} ($+12.0$\,pp) and from 74.0\% to \textbf{84.0\%} ($+10.0$\,pp) (Table~\ref{tab:wm_mpc}). On the 223 held-out 4-way fork groups (892 transitions), $F_\phi$ reduces Top-20\% motion-hotspot MSE by 36.9\% over shuffled actions ($0.03768$ vs.\ $0.05969$), cuts EEF MSE by $14.7\times$, and achieves \textbf{81.7\% vision-only} (\textbf{93.8\%} vision+EEF) 4-way counterfactual action ID in 4.35\,ms (Table~\ref{tab:wm_audit}).
+
+\paragraph{Why closed-loop Best-of-$N$ still degrades control.}
+Despite real proposal headroom and strong 4-way counterfactual discrimination, 5\,Hz Best-of-$N$ MPC degrades closed-loop SR across all 150 paired episodes (300 rollouts) in both Phase 4a and Phase 4b (Table~\ref{tab:wm_mpc}, Figure~\ref{fig:wm_postmortem}b--c):
+\begin{itemize}
+    \item \textbf{Goodhart Value Hacking in $V_\psi$ (Phase 4a, $-36$ to $-42$\,pp):} Although $V_\psi$ reaches 98.8\% pairwise progress ranking on expert demonstrations, probing $V_\psi$ on the 223 held-out fork groups reveals mean scores across $[k_0, k_1, k_2, k_3]$ of $[0.6137, 0.6173, 0.6400, \mathbf{0.7267}]$ on \emph{true MuJoCo futures} and $[0.6100, 0.6144, 0.6458, \mathbf{0.7183}]$ on \emph{$F_\phi$ predicted futures} (mean absolute differences $0.0029\text{--}0.0084$). Crucially, random 6-DoF actions $k_3$ win 57.0\% of forks even under \emph{ground-truth} MuJoCo futures, co-occurring with geometric overrides on 32.7\%--36.7\% of replans (4 rescues vs.\ 63 regressions). Note that while mean predicted scores track true mean scores closely, mean alignment alone does not establish per-state ranking agreement.
+    \item \textbf{High-Frequency Uncalibrated Replacement in $Q_\psi$ (Phase 4b, $-20$ to $-32$\,pp):} Replacing $V_\psi$ with contrastively hardened $Q_\psi$ (79.8\% held-out $k_0$-vs-off-policy accuracy) and removing geometric offsets recovers $+12$ to $+18$\,pp over Phase 4a at 30.5\,ms P50 ($+6.2$\,ms over its matched 24.3\,ms baseline), yet still loses 10 rescues vs.\ 49 regressions. Notably, the observed override rate of \textbf{86.1\%--87.1\%} sits close to the $1 - 1/8 = 87.5\%$ unconditional uniform-random replacement reference for 8 exchangeable candidates (Phase 4b uses a selection margin of $0.15$ and lacks a matched-margin random control). Because $F_\phi$'s 81.7\% audit distinguishes coarse action perturbations ($k_0\text{--}k_3$) rather than fine-grained in-distribution Flow draws, these results demonstrate that this 5\,Hz Best-of-$N$ pipeline fails without isolating the exact shares of critic misranking, frequent candidate replacement, and fine-grained dynamics error.
+\end{itemize}
+
+\subsection{Auxiliary Study: VLM Language Conditioning}
+\label{sec:exp_lang}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_language_drift.pdf}
+\caption{\textbf{Auxiliary VLM language conditioning study.} \textbf{(a)} Dense 10-layer QSA alignment to frozen Qwen4-35B-A3B (\texttt{R2-H10}) drops from 78.0\% clean to 26.7\% on 6 unseen paraphrases (30 episodes covering 3/10 tasks), whereas \texttt{C*+L39+SupCon} reaches 58.3\% across two seeds. \textbf{(b)} Frozen Qwen4 exhibits a cosine similarity inversion ($0.9839$ cross-task $> 0.9633$ same-task paraphrase).}
+\label{fig:lang}
+\end{figure*}
+
+\input{tab_lang}
+
+As an auxiliary check of the representation--control gap on the language interface (Table~\ref{tab:lang}, Figure~\ref{fig:lang}), we compare a 10-layer DiT aligned densely to all 10 QSA layers of frozen \texttt{Qwen4-35B-A3B}~\cite{qwen4_2026} (\texttt{R2-H10}, 117.7M) against fixed task-ID vectors (\texttt{C10}) and a compact top-layer model trained with 15 paraphrases/task and SupCon loss (\texttt{C*+L39+SupCon}, 98.8M, $\lambda_{\text{sc}}=0.15$). On canonical prompts, \texttt{R2-H10} matches \texttt{C10} on Clean (78.0\% vs.\ 78.0\%) and slightly exceeds it on Push (78.0\% vs.\ 76.0\%); on the 3-task subset (Tasks 3, 4, and 8), \texttt{R2-H10} reaches 80.0\% canonical Clean SR (12/15), but on 6 unseen paraphrases over those same 3 tasks (30 episodes: 15/10/5 across Tasks 3/4/8), \texttt{R2-H10} drops to \textbf{26.7\%} (8/30). A cosine probe reveals a \emph{cosine similarity inversion} across all 10 frozen QSA layers ($\cos(\text{``put bowl on plate''}, \text{``put bowl on stove''}) = 0.9839 > \cos(\text{``put bowl on plate''}, \text{``move bowl onto plate''}) = 0.9633$). \texttt{C*+L39+SupCon} more than doubles unseen paraphrase success across two seeds (\textbf{58.3 $\pm$ 2.4\%} sample SD: 56.7\% seed 0, 60.0\% seed 1) while cutting P50 latency by 15.9\% (38.4$\to$32.3\,ms), at the cost of lower canonical Clean/Push SR (71.0\% / 68.0\%). Because \texttt{L39+SupCon} jointly alters layer depth, parameter count, SupCon regularization, and paraphrase augmentation, we report this as an exploratory comparison rather than an isolated single-factor ablation.
+
+\section{Limitations and Conclusion}
+\label{sec:conclusion}
+
+\paragraph{Limitations.}
+All experiments run in the 10-task LIBERO-Goal simulator with frozen DINOv3 features. Our Stage-1 scheduled-slip evaluation did not verify grasp state prior to impulse injection (16.4\% of episodes ended before tick 90), and `E1` scheduled slip has $n=2$ seeds. In Phase 4b, adding ground-truth-future reranking and explicit random-selection baselines would cleanly separate fine-grained world-model error from critic misranking and override frequency. Finally, our auxiliary language comparison evaluates 3/10 tasks and couples architectural and data-augmentation changes; integrating generalist world models (e.g., V-JEPA 2-AC~\cite{assran2025vjepa2}) with anomaly-triggered sparse intervention remains key future work.
+
+\paragraph{Conclusion.}
+Across visual token compression, multi-seed flow-matching training, latent world-model planning, and VLM language conditioning, our closed-loop audit establishes a consistent lesson: \emph{improved offline validation loss and predictive discrimination do not automatically yield better closed-loop control.} Spatially anchored dual-view memory provides a simple, collapse-resistant reactive foundation (40\%$\to$80\% Clean SR), while our zero-GT world-model post-mortem highlights Goodhart value hacking and uncalibrated high-frequency replacement as plausible failure hypotheses alongside fine-grained dynamics error.
+
+\paragraph{Research Workflow.}
+Experiment planning, cross-model review, quantitative auditing, and manuscript preparation followed the structured workflow of ARIS~\cite{aris2026} (documented across \texttt{refine-logs/} and \texttt{research/}, transitioning from an earlier single-task DreamWAM diagnostic draft to this 10-task WAM audit).
+
+{\small
+\bibliographystyle{ieeenat_fullname}
+\bibliography{references}
+}
+
+\clearpage
+\onecolumn
+\appendix
+\section{Per-Task LIBERO-Goal Breakdown}
+\label{app:pertask}
+Table~\ref{tab:pertask} reports the complete per-task closed-loop success rates across all 10 LIBERO-Goal tasks for our key architectural variants and multi-seed $C^\star$ runs, computed directly from the saved per-episode JSON logs.
+
+\input{tab_pertask}
+
+\section{Implementation Details \& Data Provenance}
+\label{app:details}
+All fast-path policies are trained for 18 epochs (batch size 32, AdamW, $\mathrm{lr}=10^{-4}$, FP32 master weights, BF16 forward) on cached $8\times 8$ DINOv3-ViT-B/16 features from the 346-episode \texttt{libero\_goal\_no\_noops} dataset (18,600 training / 2,316 validation windows; $\sim$13.5\,min per run on one RTX PRO 5000 GPU). Simulator object poses and \texttt{check\_success()} are strictly isolated to the external evaluation harness and never exposed to any policy, world model, or critic.
+
+\paragraph{Data Provenance.}
+Tables~\ref{tab:arch}, \ref{tab:multiseed}, \ref{tab:wm_mpc}, \ref{tab:lang}, \ref{tab:pertask} and Figures~\ref{fig:overview}, \ref{fig:collapse}(a), \ref{fig:wm_postmortem}(c), \ref{fig:lang}(a) are generated programmatically from raw per-episode JSON logs in \texttt{wam\_results/}. Representation-probe diagnostics (Table~\ref{tab:2x2}, Figure~\ref{fig:collapse}b--c) come from \texttt{wam\_results/pilot\_2x2/probes.log}; world-model causal audit metrics (Table~\ref{tab:wm_audit}, Figure~\ref{fig:wm_postmortem}a) come from \texttt{wam\_logs/wm/phase3\_wm\_v2.log}; the 5-second Goodhart probe (Figure~\ref{fig:wm_postmortem}b) and Qwen4 cosine-inversion probe (Figure~\ref{fig:lang}b) are transcribed from the archived experimental reports in \texttt{research/wam\_reports/} (\texttt{WM\_SUITE\_REPORT.md} and \texttt{HANDOFF\_NEW\_SESSION.md}); Figure~\ref{fig:wm_postmortem}(a) likewise reads the logged values from \texttt{phase3\_wm\_v2.log}. Note that \texttt{.aris/traces/} retains the V1 native traces, whereas V2's cross-model review and revision loop is archived in \texttt{research/CODEX\_REVIEW\_V2*.md}, \texttt{research/REVIEW\_CHANGES\_V2.md}, and \texttt{research/WAM\_CLAIM\_AUDIT.md}.
+
+\end{document}

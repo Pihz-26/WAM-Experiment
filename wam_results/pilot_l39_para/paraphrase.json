@@ -1,0 +1,218 @@
+{
+  "perturb": "paraphrase",
+  "sr": 0.5666666666666667,
+  "p50_ms": 32.10886800661683,
+  "p95_ms": 32.9335767775774,
+  "episodes": [
+    {
+      "task_index": 3,
+      "label": "place the bowl onto the plate",
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "place the bowl onto the plate",
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "place the bowl onto the plate",
+      "init_i": 2,
+      "success": 1,
+      "steps": 223
+    },
+    {
+      "task_index": 3,
+      "label": "place the bowl onto the plate",
+      "init_i": 3,
+      "success": 1,
+      "steps": 74
+    },
+    {
+      "task_index": 3,
+      "label": "place the bowl onto the plate",
+      "init_i": 4,
+      "success": 1,
+      "steps": 133
+    },
+    {
+      "task_index": 3,
+      "label": "move the bowl onto the plate",
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "move the bowl onto the plate",
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "move the bowl onto the plate",
+      "init_i": 2,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "move the bowl onto the plate",
+      "init_i": 3,
+      "success": 1,
+      "steps": 77
+    },
+    {
+      "task_index": 3,
+      "label": "move the bowl onto the plate",
+      "init_i": 4,
+      "success": 1,
+      "steps": 75
+    },
+    {
+      "task_index": 3,
+      "label": "put the black bowl on top of the plate",
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "put the black bowl on top of the plate",
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "put the black bowl on top of the plate",
+      "init_i": 2,
+      "success": 1,
+      "steps": 163
+    },
+    {
+      "task_index": 3,
+      "label": "put the black bowl on top of the plate",
+      "init_i": 3,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "put the black bowl on top of the plate",
+      "init_i": 4,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 4,
+      "label": "place the bowl onto the stove",
+      "init_i": 0,
+      "success": 1,
+      "steps": 83
+    },
+    {
+      "task_index": 4,
+      "label": "place the bowl onto the stove",
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 4,
+      "label": "place the bowl onto the stove",
+      "init_i": 2,
+      "success": 1,
+      "steps": 96
+    },
+    {
+      "task_index": 4,
+      "label": "place the bowl onto the stove",
+      "init_i": 3,
+      "success": 1,
+      "steps": 76
+    },
+    {
+      "task_index": 4,
+      "label": "place the bowl onto the stove",
+      "init_i": 4,
+      "success": 1,
+      "steps": 79
+    },
+    {
+      "task_index": 4,
+      "label": "move the bowl onto the flat stove",
+      "init_i": 0,
+      "success": 1,
+      "steps": 84
+    },
+    {
+      "task_index": 4,
+      "label": "move the bowl onto the flat stove",
+      "init_i": 1,
+      "success": 1,
+      "steps": 123
+    },
+    {
+      "task_index": 4,
+      "label": "move the bowl onto the flat stove",
+      "init_i": 2,
+      "success": 1,
+      "steps": 98
+    },
+    {
+      "task_index": 4,
+      "label": "move the bowl onto the flat stove",
+      "init_i": 3,
+      "success": 1,
+      "steps": 80
+    },
+    {
+      "task_index": 4,
+      "label": "move the bowl onto the flat stove",
+      "init_i": 4,
+      "success": 1,
+      "steps": 82
+    },
+    {
+      "task_index": 8,
+      "label": "place the wine bottle on the cabinet top",
+      "init_i": 0,
+      "success": 1,
+      "steps": 84
+    },
+    {
+      "task_index": 8,
+      "label": "place the wine bottle on the cabinet top",
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 8,
+      "label": "place the wine bottle on the cabinet top",
+      "init_i": 2,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 8,
+      "label": "place the wine bottle on the cabinet top",
+      "init_i": 3,
+      "success": 1,
+      "steps": 151
+    },
+    {
+      "task_index": 8,
+      "label": "place the wine bottle on the cabinet top",
+      "init_i": 4,
+      "success": 0,
+      "steps": 300
+    }
+  ]
+}

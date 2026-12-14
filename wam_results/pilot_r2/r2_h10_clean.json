@@ -1,0 +1,359 @@
+{
+  "mode": "r2_h10",
+  "perturb": "clean",
+  "sr": 0.78,
+  "p50_ms": 38.38984400499612,
+  "p95_ms": 39.73603339400142,
+  "episodes": [
+    {
+      "task_index": 0,
+      "label": "open the middle drawer of the cabinet",
+      "init_i": 0,
+      "success": 1,
+      "steps": 117
+    },
+    {
+      "task_index": 0,
+      "label": "open the middle drawer of the cabinet",
+      "init_i": 1,
+      "success": 1,
+      "steps": 116
+    },
+    {
+      "task_index": 0,
+      "label": "open the middle drawer of the cabinet",
+      "init_i": 2,
+      "success": 1,
+      "steps": 140
+    },
+    {
+      "task_index": 0,
+      "label": "open the middle drawer of the cabinet",
+      "init_i": 3,
+      "success": 1,
+      "steps": 123
+    },
+    {
+      "task_index": 0,
+      "label": "open the middle drawer of the cabinet",
+      "init_i": 4,
+      "success": 1,
+      "steps": 129
+    },
+    {
+      "task_index": 1,
+      "label": "open the top drawer and put the bowl inside",
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 1,
+      "label": "open the top drawer and put the bowl inside",
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 1,
+      "label": "open the top drawer and put the bowl inside",
+      "init_i": 2,
+      "success": 1,
+      "steps": 185
+    },
+    {
+      "task_index": 1,
+      "label": "open the top drawer and put the bowl inside",
+      "init_i": 3,
+      "success": 1,
+      "steps": 218
+    },
+    {
+      "task_index": 1,
+      "label": "open the top drawer and put the bowl inside",
+      "init_i": 4,
+      "success": 1,
+      "steps": 184
+    },
+    {
+      "task_index": 2,
+      "label": "push the plate to the front of the stove",
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 2,
+      "label": "push the plate to the front of the stove",
+      "init_i": 1,
+      "success": 1,
+      "steps": 119
+    },
+    {
+      "task_index": 2,
+      "label": "push the plate to the front of the stove",
+      "init_i": 2,
+      "success": 1,
+      "steps": 157
+    },
+    {
+      "task_index": 2,
+      "label": "push the plate to the front of the stove",
+      "init_i": 3,
+      "success": 1,
+      "steps": 142
+    },
+    {
+      "task_index": 2,
+      "label": "push the plate to the front of the stove",
+      "init_i": 4,
+      "success": 1,
+      "steps": 115
+    },
+    {
+      "task_index": 3,
+      "label": "put the bowl on the plate",
+      "init_i": 0,
+      "success": 1,
+      "steps": 82
+    },
+    {
+      "task_index": 3,
+      "label": "put the bowl on the plate",
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "put the bowl on the plate",
+      "init_i": 2,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 3,
+      "label": "put the bowl on the plate",
+      "init_i": 3,
+      "success": 1,
+      "steps": 83
+    },
+    {
+      "task_index": 3,
+      "label": "put the bowl on the plate",
+      "init_i": 4,
+      "success": 1,
+      "steps": 78
+    },
+    {
+      "task_index": 4,
+      "label": "put the bowl on the stove",
+      "init_i": 0,
+      "success": 1,
+      "steps": 83
+    },
+    {
+      "task_index": 4,
+      "label": "put the bowl on the stove",
+      "init_i": 1,
+      "success": 1,
+      "steps": 97
+    },
+    {
+      "task_index": 4,
+      "label": "put the bowl on the stove",
+      "init_i": 2,
+      "success": 1,
+      "steps": 95
+    },
+    {
+      "task_index": 4,
+      "label": "put the bowl on the stove",
+      "init_i": 3,
+      "success": 1,
+      "steps": 82
+    },
+    {
+      "task_index": 4,
+      "label": "put the bowl on the stove",
+      "init_i": 4,
+      "success": 1,
+      "steps": 81
+    },
+    {
+      "task_index": 5,
+      "label": "put the bowl on top of the cabinet",
+      "init_i": 0,
+      "success": 1,
+      "steps": 84
+    },
+    {
+      "task_index": 5,
+      "label": "put the bowl on top of the cabinet",
+      "init_i": 1,
+      "success": 1,
+      "steps": 80
+    },
+    {
+      "task_index": 5,
+      "label": "put the bowl on top of the cabinet",
+      "init_i": 2,
+      "success": 1,
+      "steps": 83
+    },
+    {
+      "task_index": 5,
+      "label": "put the bowl on top of the cabinet",
+      "init_i": 3,
+      "success": 1,
+      "steps": 87
+    },
+    {
+      "task_index": 5,
+      "label": "put the bowl on top of the cabinet",
+      "init_i": 4,
+      "success": 1,
+      "steps": 84
+    },
+    {
+      "task_index": 6,
+      "label": "put the cream cheese in the bowl",
+      "init_i": 0,
+      "success": 1,
+      "steps": 104
+    },
+    {
+      "task_index": 6,
+      "label": "put the cream cheese in the bowl",
+      "init_i": 1,
+      "success": 1,
+      "steps": 84
+    },
+    {
+      "task_index": 6,
+      "label": "put the cream cheese in the bowl",
+      "init_i": 2,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 6,
+      "label": "put the cream cheese in the bowl",
+      "init_i": 3,
+      "success": 1,
+      "steps": 84
+    },
+    {
+      "task_index": 6,
+      "label": "put the cream cheese in the bowl",
+      "init_i": 4,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 7,
+      "label": "put the wine bottle on the rack",
+      "init_i": 0,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 7,
+      "label": "put the wine bottle on the rack",
+      "init_i": 1,
+      "success": 1,
+      "steps": 120
+    },
+    {
+      "task_index": 7,
+      "label": "put the wine bottle on the rack",
+      "init_i": 2,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 7,
+      "label": "put the wine bottle on the rack",
+      "init_i": 3,
+      "success": 1,
+      "steps": 145
+    },
+    {
+      "task_index": 7,
+      "label": "put the wine bottle on the rack",
+      "init_i": 4,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 8,
+      "label": "put the wine bottle on top of the cabinet",
+      "init_i": 0,
+      "success": 1,
+      "steps": 81
+    },
+    {
+      "task_index": 8,
+      "label": "put the wine bottle on top of the cabinet",
+      "init_i": 1,
+      "success": 0,
+      "steps": 300
+    },
+    {
+      "task_index": 8,
+      "label": "put the wine bottle on top of the cabinet",
+      "init_i": 2,
+      "success": 1,
+      "steps": 106
+    },
+    {
+      "task_index": 8,
+      "label": "put the wine bottle on top of the cabinet",
+      "init_i": 3,
+      "success": 1,
+      "steps": 92
+    },
+    {
+      "task_index": 8,
+      "label": "put the wine bottle on top of the cabinet",
+      "init_i": 4,
+      "success": 1,
+      "steps": 79
+    },
+    {
+      "task_index": 9,
+      "label": "turn on the stove",
+      "init_i": 0,
+      "success": 1,
+      "steps": 90
+    },
+    {
+      "task_index": 9,
+      "label": "turn on the stove",
+      "init_i": 1,
+      "success": 1,
+      "steps": 71
+    },
+    {
+      "task_index": 9,
+      "label": "turn on the stove",
+      "init_i": 2,
+      "success": 1,
+      "steps": 65
+    },
+    {
+      "task_index": 9,
+      "label": "turn on the stove",
+      "init_i": 3,
+      "success": 1,
+      "steps": 92
+    },
+    {
+      "task_index": 9,
+      "label": "turn on the stove",
+      "init_i": 4,
+      "success": 1,
+      "steps": 84
+    }
+  ]
+}
